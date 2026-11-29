@@ -317,7 +317,7 @@ public class PortableTerminalMenu extends AbstractCraftingMenu {
 		}
 		int resultX = this.craftingVisible ? PortableTerminalLayout.CRAFT_RESULT_X : HIDDEN_SLOT_X;
 		int resultY = this.craftingVisible ? bandTop + PortableTerminalLayout.CRAFT_RESULT_Y : HIDDEN_SLOT_Y;
-		Slot result = new ResultSlot(this.player, this.craftSlots, this.resultSlots, 0, resultX, resultY);
+		Slot result = new RefillingResultSlot(resultX, resultY);
 		slots.add(result);
 
 		this.craftGridSlots.clear();
@@ -407,6 +407,7 @@ public class PortableTerminalMenu extends AbstractCraftingMenu {
 	 * 所以这里照原版同一套 {@code PlacementInfo} / {@code PlaceRecipeHelper} 重写摆放，
 	 * 取料顺序由配置项「合成取料来源」决定。排列不进去时退化成原版行为：清空网格、只显示 ghost。</p>
 	 */
+	@SuppressWarnings("unchecked")
 	@Override
 	public PostPlaceAction handlePlacement(boolean useMaxItems, boolean allowDroppingItemsToClear,
 			RecipeHolder<?> recipe, ServerLevel level, Inventory inventory) {
@@ -429,9 +430,10 @@ public class PortableTerminalMenu extends AbstractCraftingMenu {
 			}
 		}
 
-		// 摆几套：Shift 一次摆满；否则在网格里现有套数上加一套（原版也是点几次摆几套）
+		// 摆几套：在网格里现有套数上加一套。Shift 与左键同一行为——一次只补一套材料，
+		// 「一次摆满」会把材料成堆压进靠前的格子，那既不是原版手感也不是这里要的。
 		int alreadyPlaced = currentGridSets(info);
-		int sets = useMaxItems ? 64 : alreadyPlaced + 1;
+		int sets = alreadyPlaced + 1;
 		for (int i = 0; i < slotsPerIngredient.length && sets > 0; i++) {
 			if (slotsPerIngredient[i] <= 0) continue;
 			int available = countAvailable(ingredients.get(i));
@@ -446,11 +448,17 @@ public class PortableTerminalMenu extends AbstractCraftingMenu {
 			updateCraftingResult(null);
 			return PostPlaceAction.PLACE_GHOST_RECIPE;
 		}
-		final int perSlot = Math.min(sets, 64);
-
 		if (!clearCraftingGrid(false)) {
 			return PostPlaceAction.NOTHING;
 		}
+		placeSets((RecipeHolder<CraftingRecipe>) recipe, info, ingredients, sets);
+		updateCraftingResult(null);
+		return PostPlaceAction.NOTHING;
+	}
+
+	/** 按配方在每个格子里摆 {@code perSlot} 个材料；取料来源由「合成取料」设置决定。 */
+	private void placeSets(RecipeHolder<CraftingRecipe> recipe, PlacementInfo info,
+			List<Ingredient> ingredients, int perSlot) {
 		PlaceRecipeHelper.placeRecipe(PortableTerminalLayout.CRAFT_GRID_SIZE,
 			PortableTerminalLayout.CRAFT_GRID_SIZE, recipe.value(), info.slotsToIngredientIndex(),
 			(ingredientIndex, gridIndex, gridXPos, gridYPos) -> {
@@ -462,8 +470,88 @@ public class PortableTerminalMenu extends AbstractCraftingMenu {
 					this.craftGridSlots.get(gridIndex).set(taken);
 				}
 			});
+	}
+
+	/**
+	 * 结果槽：取走成品后，如果网格里原本只剩最后一套材料，自动补一套。
+	 *
+	 * <p>补料只在「取走前每格都是 1 个、取走后网格全空」时发生，材料不够或配方会留下返回物
+	 * （桶之类）时保持原样，绝不因为补料改动玩家看不见的东西。</p>
+	 */
+	private class RefillingResultSlot extends ResultSlot {
+		RefillingResultSlot(int x, int y) {
+			super(PortableTerminalMenu.this.player, PortableTerminalMenu.this.craftSlots,
+				PortableTerminalMenu.this.resultSlots, 0, x, y);
+		}
+
+		@Override
+		public void onTake(Player player, ItemStack carried) {
+			// 必须先拍快照再消耗：网格清空后就查不到刚做的是哪份配方了。
+			RecipeHolder<CraftingRecipe> recipe = singleSetRecipe(snapshotGrid());
+			super.onTake(player, carried);
+			if (recipe != null) {
+				refillCraftGrid(recipe);
+			}
+		}
+	}
+
+	/** 合成网格的深拷贝：容器里的栈会被扣数量，直接引用会跟着变。 */
+	private CraftingInput snapshotGrid() {
+		int size = this.craftSlots.getContainerSize();
+		List<ItemStack> items = new ArrayList<>(size);
+		for (int i = 0; i < size; i++) {
+			items.add(this.craftSlots.getItem(i).copy());
+		}
+		return CraftingInput.of(PortableTerminalLayout.CRAFT_GRID_SIZE,
+			PortableTerminalLayout.CRAFT_GRID_SIZE, items);
+	}
+
+	/** 网格里只剩一套材料时返回对应的配方，否则 {@code null}。 */
+	private RecipeHolder<CraftingRecipe> singleSetRecipe(CraftingInput input) {
+		if (input.isEmpty()) {
+			return null;
+		}
+		for (ItemStack stack : input.items()) {
+			if (!stack.isEmpty() && stack.getCount() > 1) {
+				return null;
+			}
+		}
+		if (!(this.player.level() instanceof ServerLevel level)) {
+			return null;
+		}
+		return level.getServer().getRecipeManager()
+			.getRecipeFor(RecipeType.CRAFTING, input, level).orElse(null);
+	}
+
+	/** 网格已空时按配方补一套材料；材料不足或配方会留下返回物时什么都不做。 */
+	private void refillCraftGrid(RecipeHolder<CraftingRecipe> recipe) {
+		if (!this.craftingVisible || this.craftGridSlots.size() < PortableTerminalLayout.CRAFT_SLOT_COUNT) {
+			return;
+		}
+		if (!(this.player instanceof ServerPlayer serverPlayer) || !this.craftSlots.isEmpty()) {
+			return;
+		}
+		PlacementInfo info = recipe.value().placementInfo();
+		if (info.isImpossibleToPlace()) {
+			return;
+		}
+		List<Ingredient> ingredients = info.ingredients();
+		int[] slotsPerIngredient = new int[ingredients.size()];
+		for (int index : info.slotsToIngredientIndex()) {
+			if (index >= 0 && index < slotsPerIngredient.length) {
+				slotsPerIngredient[index]++;
+			}
+		}
+		for (int i = 0; i < slotsPerIngredient.length; i++) {
+			if (slotsPerIngredient[i] > 0 && countAvailable(ingredients.get(i)) < slotsPerIngredient[i]) {
+				return;
+			}
+		}
+		placeSets(recipe, info, ingredients, 1);
 		updateCraftingResult(null);
-		return PostPlaceAction.NOTHING;
+		this.broadcastChanges();
+		Services.PLATFORM.sendToPlayer(serverPlayer,
+			TerminalItemsSyncPacket.fromItemStacks(this.aggregatedItems));
 	}
 
 	/**
