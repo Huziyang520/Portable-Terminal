@@ -75,8 +75,12 @@ public class PortableTerminalScreen extends AbstractContainerScreen<PortableTerm
 	private static final int SEARCH_WIDTH = PortableTerminalLayout.SEARCH_WIDTH;
 	private static final int SEARCH_HEIGHT = PortableTerminalLayout.SEARCH_HEIGHT;
 
-	/** 配方书与面板之间留给左侧按钮列的空隙：书右缘 + 它 + 面板左缘。 */
+	/** 按钮列只能待在面板左侧时，书右缘到面板左缘要留出的空隙（列宽 30 + 4）。 */
 	private static final int RECIPE_BOOK_GAP = 34;
+	/** 按钮列挪到配方面板上方后，书右缘到面板左缘只剩原版那道缝。 */
+	private static final int BOOK_PANEL_GAP = 2;
+	/** 按钮列底边到配方书顶边的间距。 */
+	private static final int BOOK_COLUMN_GAP = 4;
 	/** 原版配方书的 x 偏移（{@code RecipeBookComponent} 内部常量 86，界面宽度 147）。 */
 	private static final int RECIPE_BOOK_OFFSET = 86;
 
@@ -211,20 +215,78 @@ public class PortableTerminalScreen extends AbstractContainerScreen<PortableTerm
 	}
 
 	/**
-	 * 配方书打开且屏幕够宽时面板整体右移，给书与左侧按钮列让出位置。
+	 * 配方书打开且屏幕够宽时面板整体右移，给书让出位置。
 	 *
-	 * <p>书的实际位置由 {@code (width - 147) / 2 - 86} 决定，所以面板左缘必须按书的右缘算，
-	 * 不能沿用原版 {@code updateScreenPosition}（它默认界面紧贴书，会把左侧按钮压在书下面）。</p>
+	 * <p>书的实际位置由 {@code (width - 147) / 2 - 86} 决定，所以面板左缘按书的右缘算，
+	 * 不能沿用原版 {@code updateScreenPosition}（那是按 176 宽界面写死的）。按钮列挪到书上方时
+	 * 中间只留原版那道缝，否则要留出按钮列的宽度。</p>
 	 */
 	private int screenLeft() {
 		if (recipeBookOpen() && !this.widthTooNarrow) {
 			int bookLeft = (this.width - RecipeBookComponent.IMAGE_WIDTH) / 2 - RECIPE_BOOK_OFFSET;
 			int bookRight = bookLeft + RecipeBookComponent.IMAGE_WIDTH;
-			int left = bookRight + RECIPE_BOOK_GAP;
+			int left = bookRight + (buttonsAboveBook() ? BOOK_PANEL_GAP : RECIPE_BOOK_GAP);
 			int maxLeft = this.width - this.guiWidth;
 			return Math.max(0, Math.min(left, maxLeft));
 		}
 		return (this.width - this.guiWidth) / 2;
+	}
+
+	// ==================== 左侧按钮列定位 ====================
+
+	/** 配方书上方是否装得下整列按钮：装不下就退回面板左侧那一列。 */
+	private boolean buttonsAboveBook() {
+		if (!recipeBookOpen() || this.widthTooNarrow) {
+			return false;
+		}
+		int bookTop = (this.height - RecipeBookComponent.IMAGE_HEIGHT) / 2;
+		return bookTop - BOOK_COLUMN_GAP >= PortableTerminalLayout.buttonColumnHeight();
+	}
+
+	private int bookLeftOnScreen() {
+		return (this.width - RecipeBookComponent.IMAGE_WIDTH) / 2 - RECIPE_BOOK_OFFSET;
+	}
+
+	/** 按钮列左缘：书打开时居中于书上，否则贴在面板左外侧。 */
+	private int buttonColumnLeft() {
+		if (buttonsAboveBook()) {
+			return bookLeftOnScreen()
+				+ (RecipeBookComponent.IMAGE_WIDTH - PortableTerminalLayout.BTN_SIZE) / 2;
+		}
+		return this.leftPos + PortableTerminalLayout.SORT_BTN_X;
+	}
+
+	/**
+	 * 按钮列顶边。
+	 *
+	 * <p>贴面板放时列底不得压到副手槽（外框比槽位再向外 5px），行数少的面板整列上移补足；
+	 * 上移到面板顶边仍不够时保持顶边，此时面板本身已经低于列高。</p>
+	 */
+	private int buttonColumnTop() {
+		if (buttonsAboveBook()) {
+			int bookTop = (this.height - RecipeBookComponent.IMAGE_HEIGHT) / 2;
+			return bookTop - BOOK_COLUMN_GAP - PortableTerminalLayout.buttonColumnHeight();
+		}
+		int columnHeight = PortableTerminalLayout.buttonColumnHeight();
+		int avoidBottom = this.topPos + PortableTerminalLayout.offhandY(this.rows, this.crafting) - 5;
+		int top = this.topPos + PortableTerminalLayout.SORT_BTN_Y;
+		if (avoidBottom - columnHeight < top) {
+			top = Math.max(this.topPos, avoidBottom - columnHeight);
+		}
+		return top;
+	}
+
+	private ScreenPosition buttonPosition(int index) {
+		return new ScreenPosition(buttonColumnLeft(),
+			buttonColumnTop() + index * PortableTerminalLayout.BTN_PITCH);
+	}
+
+	/** 点在按钮列占用的那条竖带上（用于把「书左侧空白」的吞点击让开）。 */
+	private boolean isInButtonColumn(double mouseX, double mouseY) {
+		int x = buttonColumnLeft();
+		int y = buttonColumnTop();
+		return mouseX >= x && mouseX < x + PortableTerminalLayout.BTN_SIZE
+			&& mouseY >= y && mouseY < y + PortableTerminalLayout.buttonColumnHeight();
 	}
 
 	/** 配方书按钮贴在合成带左端（与工作台一样靠左）；关闭合成时挪出屏幕。 */
@@ -251,35 +313,40 @@ public class PortableTerminalScreen extends AbstractContainerScreen<PortableTerm
 			}));
 	}
 
-	/** 九宫格右上格右边的「清空合成栏」按键。 */
+	/** 九宫格右上格右边的「清空合成栏」按键：比左侧按钮小一圈，居中在原占位上。 */
 	private void addClearGridButton() {
 		if (!this.crafting) {
 			return;
 		}
 		int bandTop = this.topPos + PortableTerminalLayout.craftBandTop(this.rows);
+		int inset = (PortableTerminalLayout.BTN_SIZE - PortableTerminalLayout.CLEAR_GRID_BTN_SIZE) / 2;
 		this.addRenderableWidget(new IconButton(
-			this.leftPos + PortableTerminalLayout.CLEAR_GRID_BTN_X,
-			bandTop + PortableTerminalLayout.CLEAR_GRID_BTN_Y,
-			PortableTerminalLayout.CLEAR_GRID_SPRITE, true,
+			this.leftPos + PortableTerminalLayout.CLEAR_GRID_BTN_X + inset,
+			bandTop + PortableTerminalLayout.CLEAR_GRID_BTN_Y + inset,
+			PortableTerminalLayout.CLEAR_GRID_BTN_SIZE,
+			PortableTerminalLayout.CLEAR_GRID_SPRITE, false,
 			() -> Component.translatable("gui.portableterminal.clear_grid"),
 			() -> false,
 			this::clearCraftingGrid));
 	}
 
 	private void createButtons() {
-		int x = this.leftPos + PortableTerminalLayout.SORT_BTN_X;
+		// 按钮位置统一由 buttonPosition 算：行数变化、配方书开关都会挪动整列。
+		// 顺序即 layout 里的 SORT_MODE / SORT_DIR / ROWS_UP / ROWS_DOWN / CRAFT_SRC / CLEAR_DST / CONFIG。
 
 		// 排序类型：图标就是当前类型，点击循环切换
+		ScreenPosition mode = buttonPosition(0);
 		this.addRenderableWidget(new IconButton(
-			x, this.topPos + PortableTerminalLayout.SORT_MODE_BTN_Y,
+			mode.x(), mode.y(),
 			() -> PortableTerminalLayout.sortIconSprite(this.menu.getSortMode()), false,
 			() -> this.menu.getSortName(this.menu.getSortMode()),
 			() -> false,
 			() -> this.menu.cycleSortMode()));
 
 		// 排序方向：正序 / 倒序
+		ScreenPosition dir = buttonPosition(1);
 		this.addRenderableWidget(new IconButton(
-			x, this.topPos + PortableTerminalLayout.SORT_DIR_BTN_Y,
+			dir.x(), dir.y(),
 			() -> this.menu.isSortAscending()
 				? PortableTerminalLayout.SORT_ASC_SPRITE : PortableTerminalLayout.SORT_DESC_SPRITE, true,
 			() -> Component.translatable(this.menu.isSortAscending()
@@ -287,37 +354,42 @@ public class PortableTerminalScreen extends AbstractContainerScreen<PortableTerm
 			() -> false,
 			() -> this.menu.toggleSortDirection()));
 
+		ScreenPosition up = buttonPosition(2);
 		this.addRenderableWidget(new IconButton(
-			x, this.topPos + PortableTerminalLayout.ROWS_UP_BTN_Y,
+			up.x(), up.y(),
 			() -> PortableTerminalLayout.PLUS_SPRITE, true,
 			() -> Component.translatable("gui.portableterminal.rows.up"),
 			() -> false,
 			() -> changeRows(1)));
+		ScreenPosition down = buttonPosition(3);
 		this.addRenderableWidget(new IconButton(
-			x, this.topPos + PortableTerminalLayout.ROWS_DOWN_BTN_Y,
+			down.x(), down.y(),
 			() -> PortableTerminalLayout.MINUS_SPRITE, true,
 			() -> Component.translatable("gui.portableterminal.rows.down"),
 			() -> false,
 			() -> changeRows(-1)));
 
+		ScreenPosition src = buttonPosition(4);
 		this.addRenderableWidget(new IconButton(
-			x, this.topPos + PortableTerminalLayout.CRAFT_SRC_BTN_Y,
+			src.x(), src.y(),
 			() -> PortableTerminalLayout.CRAFT_SOURCE_SPRITES[this.menu.getCraftSource()], true,
 			() -> Component.translatable("gui.portableterminal.craft_source."
 				+ ConfigSchema.CRAFT_SOURCE_KEYS[this.menu.getCraftSource()]),
 			() -> false,
 			this::cycleCraftSource));
 
+		ScreenPosition dst = buttonPosition(5);
 		this.addRenderableWidget(new IconButton(
-			x, this.topPos + PortableTerminalLayout.CLEAR_DST_BTN_Y,
+			dst.x(), dst.y(),
 			() -> PortableTerminalLayout.CLEAR_DEST_SPRITES[this.menu.getClearDestination()], true,
 			() -> Component.translatable("gui.portableterminal.clear_dest."
 				+ ConfigSchema.CLEAR_DEST_KEYS[this.menu.getClearDestination()]),
 			() -> false,
 			this::toggleClearDestination));
 
+		ScreenPosition config = buttonPosition(6);
 		this.addRenderableWidget(new IconButton(
-			x, this.topPos + PortableTerminalLayout.CONFIG_BTN_Y,
+			config.x(), config.y(),
 			() -> PortableTerminalLayout.CONFIG_SPRITE, true,
 			() -> Component.translatable("gui.portableterminal.open_config"),
 			() -> false,
@@ -460,10 +532,11 @@ public class PortableTerminalScreen extends AbstractContainerScreen<PortableTerm
 	protected boolean hasClickedOutside(double mx, double my, int xo, int yo) {
 		// 左侧按钮列与副手槽都在面板外：它们也算「界面内」，否则点副手会被当成点外面，
 		// 原版就会关界面并把光标上的物品丢掉。
-		int minX = this.leftPos + Math.min(PortableTerminalLayout.SORT_BTN_X,
-			PortableTerminalLayout.OFFHAND_X - 5) - 2;
+		// 左侧按钮列的位置随行数 / 配方书状态变化（可能跑到书上方的屏幕顶端），一并算进来。
+		int minX = Math.min(buttonColumnLeft(), this.leftPos + PortableTerminalLayout.OFFHAND_X - 5) - 2;
+		int minY = Math.min(yo, buttonColumnTop());
 		int maxX = xo + this.guiWidth;
-		boolean outside = mx < minX || my < yo || mx >= maxX || my >= yo + this.guiHeight;
+		boolean outside = mx < minX || my < minY || mx >= maxX || my >= yo + this.guiHeight;
 		if (!recipeBookOpen()) {
 			// 书没显示（或配置关掉了）时不能问它：它会答「点在书里」，导致点外面关不掉终端
 			return outside;
@@ -483,16 +556,16 @@ public class PortableTerminalScreen extends AbstractContainerScreen<PortableTerm
 		}
 		List<Rect2i> areas = new ArrayList<>();
 		areas.add(new Rect2i(this.leftPos, this.topPos, this.guiWidth, this.guiHeight));
-		int colLeft = this.leftPos + PortableTerminalLayout.SORT_BTN_X;
-		int colTop = this.topPos + PortableTerminalLayout.SORT_BTN_Y;
-		int colRight = this.leftPos + PortableTerminalLayout.SORT_BTN_X + PortableTerminalLayout.BTN_SIZE;
-		int colBottom = this.topPos + Math.max(PortableTerminalLayout.buttonColumnBottom(),
-			PortableTerminalLayout.offhandY(this.rows, this.crafting) + SLOT_SIZE);
-		areas.add(new Rect2i(colLeft, colTop, colRight - colLeft, colBottom - colTop));
+		// 按钮列：位置随行数与配方书状态变化，按实际坐标报，别用固定常量。
+		areas.add(new Rect2i(buttonColumnLeft(), buttonColumnTop(), PortableTerminalLayout.BTN_SIZE,
+			PortableTerminalLayout.buttonColumnHeight()));
+		// 副手槽连同它的外框（比槽位外扩 5px）。
+		areas.add(new Rect2i(this.leftPos + PortableTerminalLayout.OFFHAND_X - 5,
+			this.topPos + PortableTerminalLayout.offhandY(this.rows, this.crafting) - 5,
+			SLOT_SIZE + 8, SLOT_SIZE + 8));
 		if (recipeBookOpen()) {
-			int bookLeft = (this.width - RecipeBookComponent.IMAGE_WIDTH) / 2 - RECIPE_BOOK_OFFSET;
 			int bookTop = (this.height - RecipeBookComponent.IMAGE_HEIGHT) / 2;
-			areas.add(new Rect2i(bookLeft, bookTop,
+			areas.add(new Rect2i(bookLeftOnScreen(), bookTop,
 				RecipeBookComponent.IMAGE_WIDTH, RecipeBookComponent.IMAGE_HEIGHT));
 		}
 		this.cachedExclusionAreas = List.copyOf(areas);
@@ -690,8 +763,8 @@ public class PortableTerminalScreen extends AbstractContainerScreen<PortableTerm
 				// 书压住整个面板：除书以外的地方不再响应
 				return true;
 			}
-			// 书左边的空白一并吞掉，别穿透到面板外的按钮
-			if (mouseX < this.leftPos - RECIPE_BOOK_GAP) {
+			// 书左边的空白一并吞掉，别穿透到面板外的按钮；按钮列本身要放过去
+			if (mouseX < this.leftPos - RECIPE_BOOK_GAP && !isInButtonColumn(mouseX, mouseY)) {
 				return true;
 			}
 		}
@@ -874,7 +947,13 @@ public class PortableTerminalScreen extends AbstractContainerScreen<PortableTerm
 
 		IconButton(int x, int y, Supplier<Identifier> icon, boolean drawBase, Supplier<Component> tooltip,
 				BooleanSupplier highlighted, Runnable action) {
-			super(x, y, BTN_SIZE, BTN_SIZE, Component.empty());
+			this(x, y, BTN_SIZE, icon, drawBase, tooltip, highlighted, action);
+		}
+
+		/** 自定义尺寸（清空合成栏那类小按钮）：贴图按按钮自身尺寸 1:1 铺满。 */
+		IconButton(int x, int y, int size, Supplier<Identifier> icon, boolean drawBase,
+				Supplier<Component> tooltip, BooleanSupplier highlighted, Runnable action) {
+			super(x, y, size, size, Component.empty());
 			this.icon = icon;
 			this.drawBase = drawBase;
 			this.tooltip = tooltip;
@@ -900,6 +979,11 @@ public class PortableTerminalScreen extends AbstractContainerScreen<PortableTerm
 			this(x, y, () -> icon, drawBase, tooltip, highlighted, action);
 		}
 
+		IconButton(int x, int y, int size, Identifier icon, boolean drawBase, Supplier<Component> tooltip,
+				BooleanSupplier highlighted, Runnable action) {
+			this(x, y, size, () -> icon, drawBase, tooltip, highlighted, action);
+		}
+
 		@Override
 		public void onPress(InputWithModifiers input) {
 			this.action.run();
@@ -910,16 +994,16 @@ public class PortableTerminalScreen extends AbstractContainerScreen<PortableTerm
 		protected void extractContents(GuiGraphicsExtractor gfx, int mouseX, int mouseY, float partialTick) {
 			if (this.drawBase) {
 				gfx.blitSprite(RenderPipelines.GUI_TEXTURED, PortableTerminalLayout.BUTTON_SPRITE,
-					this.getX(), this.getY(), BTN_SIZE, BTN_SIZE);
+					this.getX(), this.getY(), this.getWidth(), this.getHeight());
 			}
 			Identifier sprite = this.icon.get();
 			if (sprite != null) {
 				gfx.blitSprite(RenderPipelines.GUI_TEXTURED, sprite,
-					this.getX(), this.getY(), BTN_SIZE, BTN_SIZE);
+					this.getX(), this.getY(), this.getWidth(), this.getHeight());
 			}
 			if (this.highlighted.getAsBoolean()) {
 				gfx.blitSprite(RenderPipelines.GUI_TEXTURED, PortableTerminalLayout.HIGHLIGHT_SPRITE,
-					this.getX(), this.getY(), BTN_SIZE, BTN_SIZE);
+					this.getX(), this.getY(), this.getWidth(), this.getHeight());
 			}
 		}
 

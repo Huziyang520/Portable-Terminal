@@ -14,7 +14,8 @@ public final class PortableTerminalLayout {
 	public static final int COLS = 9;
 
 	public static final int MIN_ROWS = 3;
-	public static final int MAX_ROWS = 8;
+	/** 槽位容量上限；实际能显示几行由屏幕高度决定（见界面里的 maxRowsForScreen）。 */
+	public static final int MAX_ROWS = 12;
 	public static final int DEFAULT_ROWS = 4;
 
 	public static final int TERM_LEFT = PADDING + 1;
@@ -57,6 +58,11 @@ public final class PortableTerminalLayout {
 	public static final int CONFIG_BTN_Y = CLEAR_DST_BTN_Y + BTN_PITCH;
 	public static final int BUTTON_COUNT = 7;
 
+	/** 按钮列总高度：末个按钮的下沿（不含末尾间隙）。 */
+	public static int buttonColumnHeight() {
+		return BUTTON_COUNT * BTN_PITCH - BTN_GAP;
+	}
+
 	// ==================== 合成带 ====================
 	/** 合成带高度：3 行槽位（54）+ 上下各 4px 留白。 */
 	public static final int CRAFT_BAND_HEIGHT = 62;
@@ -77,9 +83,10 @@ public final class PortableTerminalLayout {
 	public static final int RECIPE_BUTTON_Y = 22;
 	public static final int RECIPE_BUTTON_WIDTH = 20;
 	public static final int RECIPE_BUTTON_HEIGHT = 18;
-	/** 清空合成栏按键：九宫格右上格的右边（与九宫格顶行对齐）。 */
+	/** 清空合成栏按键：九宫格右上格的右边，比左侧方块按钮小一圈。 */
 	public static final int CLEAR_GRID_BTN_X = CRAFT_GRID_X + CRAFT_GRID_SIZE * SLOT_SIZE + 1;
 	public static final int CLEAR_GRID_BTN_Y = CRAFT_GRID_Y;
+	public static final int CLEAR_GRID_BTN_SIZE = 12;
 
 	// ==================== 贴图 ====================
 	// GUI sprites (assets/portableterminal/textures/gui/sprites/).
