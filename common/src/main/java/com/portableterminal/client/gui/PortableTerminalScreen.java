@@ -737,7 +737,8 @@ public class PortableTerminalScreen extends AbstractContainerScreen<PortableTerm
 		} else {
 			this.recipeBook.render(gfx, mouseX, mouseY, partialTick);
 			super.render(gfx, mouseX, mouseY, partialTick);
-			this.recipeBook.renderGhostRecipe(gfx, this.leftPos, this.topPos, true, partialTick);
+			// 最后一个参数是「结果槽的 ghost 是否放大 4px」：终端合成带很紧凑，放大后会压到箭头上。
+			this.recipeBook.renderGhostRecipe(gfx, this.leftPos, this.topPos, false, partialTick);
 		}
 		// 1.20.1 的 AbstractContainerScreen.render 不调 renderTooltip，具体界面各自调用
 		// （原版箱子屏 ContainerScreen.render 就是这么写的）；漏掉这一句终端就没有提示框。

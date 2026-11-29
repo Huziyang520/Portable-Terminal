@@ -1141,27 +1141,43 @@ public class PortableTerminalMenu extends RecipeBookMenu<CraftingContainer> {
 	}
 
 	/**
-	 * Shift 点击合成结果：先把结果放进背包，再让 {@link ResultSlot#onTake} 扣掉网格材料。
+	 * Shift 点击合成结果：一次合到产物满一组（原版配方书「合成一组」的手感）。
 	 *
-	 * <p>背包放不下时什么都不做——原版工作台在满包时的行为就是不动作，绝不能把结果丢到地上。</p>
+	 * <p>每轮先确认背包放得下，再取走结果让 {@link ResultSlot} 扣料；网格被扣空后由补料逻辑
+	 * 重新装一套，所以材料只存在终端里也能连续合成。上限按产物最大堆叠算，不可堆叠的产物只合一次。
+	 * 背包放不下时立刻停手——原版工作台满包时同样不动作，绝不把产物丢到地上。</p>
 	 */
 	private ItemStack quickMoveCraftedResult(Slot slot) {
-		ItemStack crafted = slot.getItem();
-		if (crafted.isEmpty() || !slot.mayPickup(this.player)) {
+		ItemStack first = slot.getItem();
+		if (first.isEmpty() || !slot.mayPickup(this.player)) {
 			return ItemStack.EMPTY;
 		}
-		int count = crafted.getCount();
-		if (freeSpaceIn(this.player, crafted) < count) {
-			return ItemStack.EMPTY;
+		int cap = Math.max(first.getCount(), first.getMaxStackSize());
+		int crafted = 0;
+		while (crafted < cap) {
+			ItemStack current = slot.getItem();
+			if (current.isEmpty()) {
+				break;
+			}
+			if (freeSpaceIn(this.player, current) < current.getCount()) {
+				break;
+			}
+			ItemStack moving = current.copy();
+			this.moveItemStackTo(moving, PLAYER_INV_START, PLAYER_INV_END, true);
+			if (!moving.isEmpty()) {
+				break;
+			}
+			int taken = current.getCount();
+			slot.remove(taken);
+			slot.onTake(this.player, current.copy());
+			crafted += taken;
+			// 网格刚被扣掉一套，结果槽要按剩下的材料重算，下一轮才知道还能不能合
+			updateCraftingResult(null);
 		}
-		ItemStack moving = crafted.copy();
-		this.moveItemStackTo(moving, PLAYER_INV_START, PLAYER_INV_END, true);
-		if (!moving.isEmpty()) {
-			return ItemStack.EMPTY;
+		if (crafted > 0) {
+			this.broadcastChanges();
+			syncTerminalItems();
 		}
-		slot.remove(count);
-		slot.onTake(this.player, crafted.copy());
-		this.broadcastChanges();
 		return ItemStack.EMPTY;
 	}
 
