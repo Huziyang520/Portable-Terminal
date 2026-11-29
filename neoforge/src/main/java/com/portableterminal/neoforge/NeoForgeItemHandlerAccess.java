@@ -21,7 +21,7 @@ public class NeoForgeItemHandlerAccess implements ItemAccess {
 	}
 
 	@Override
-public int size() {
+	public int size() {
 		return handler.getSlots();
 	}
 
@@ -31,17 +31,17 @@ public int size() {
 	}
 
 	@Override
-public ItemStack get(int slot) {
+	public ItemStack get(int slot) {
 		return handler.getStackInSlot(slot);
 	}
 
 	@Override
-public boolean isValid(int slot, ItemStack stack) {
+	public boolean isValid(int slot, ItemStack stack) {
 		return !stack.isEmpty() && handler.isItemValid(slot, stack);
 	}
 
 	@Override
-public ItemStack insert(int slot, ItemStack stack) {
+	public ItemStack insert(int slot, ItemStack stack) {
 		if (stack.isEmpty()) {
 			return ItemStack.EMPTY;
 		}
@@ -49,7 +49,7 @@ public ItemStack insert(int slot, ItemStack stack) {
 	}
 
 	@Override
-public ItemStack extract(int slot, int amount) {
+	public ItemStack extract(int slot, int amount) {
 		return handler.extractItem(slot, amount, false);
 	}
 }
