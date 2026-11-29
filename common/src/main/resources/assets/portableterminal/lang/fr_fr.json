@@ -52,5 +52,7 @@
   "config.portableterminal.insert_order": "Container insert order",
   "config.portableterminal.insert_order.nearest": "Nearest first",
   "config.portableterminal.insert_order.farthest": "Farthest first",
-  "config.portableterminal.insert_order.coordinates": "By coordinates"
+  "config.portableterminal.insert_order.coordinates": "By coordinates",
+  "gui.portableterminal.jei.missing_items": "Pas assez de matériaux dans le terminal ou l'inventaire",
+  "gui.portableterminal.jei.crafting_disabled": "La grille de fabrication est désactivée"
 }

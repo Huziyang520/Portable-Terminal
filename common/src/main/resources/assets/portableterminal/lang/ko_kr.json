@@ -52,5 +52,7 @@
   "config.portableterminal.insert_order": "Container insert order",
   "config.portableterminal.insert_order.nearest": "Nearest first",
   "config.portableterminal.insert_order.farthest": "Farthest first",
-  "config.portableterminal.insert_order.coordinates": "By coordinates"
+  "config.portableterminal.insert_order.coordinates": "By coordinates",
+  "gui.portableterminal.jei.missing_items": "터미널이나 인벤토리에 재료가 부족합니다",
+  "gui.portableterminal.jei.crafting_disabled": "제작 칸이 비활성화되어 있습니다"
 }

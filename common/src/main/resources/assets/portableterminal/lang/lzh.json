@@ -52,5 +52,7 @@
   "config.portableterminal.insert_order": "器序",
   "config.portableterminal.insert_order.nearest": "近者先",
   "config.portableterminal.insert_order.farthest": "遠者先",
-  "config.portableterminal.insert_order.coordinates": "依坐標"
+  "config.portableterminal.insert_order.coordinates": "依坐標",
+  "gui.portableterminal.jei.missing_items": "終端與行囊中材料不足",
+  "gui.portableterminal.jei.crafting_disabled": "合成欄已閉"
 }

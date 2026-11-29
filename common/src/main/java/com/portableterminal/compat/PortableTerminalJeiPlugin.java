@@ -2,6 +2,7 @@ package com.portableterminal.compat;
 
 import com.portableterminal.PortableTerminalMod;
 import com.portableterminal.client.gui.PortableTerminalScreen;
+import com.portableterminal.config.ConfigSchema;
 import com.portableterminal.config.ModConfig;
 import com.portableterminal.menu.ModMenuTypes;
 import com.portableterminal.menu.PortableTerminalMenu;
@@ -14,17 +15,24 @@ import mezz.jei.api.gui.handlers.IGuiContainerHandler;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.recipe.transfer.IRecipeTransferError;
 import mezz.jei.api.recipe.transfer.IRecipeTransferHandler;
+import mezz.jei.api.recipe.transfer.IRecipeTransferHandlerHelper;
 import mezz.jei.api.recipe.transfer.IRecipeTransferInfo;
 import mezz.jei.api.registration.IGuiHandlerRegistration;
 import mezz.jei.api.registration.IRecipeTransferRegistration;
 import net.minecraft.client.renderer.Rect2i;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.PlacementInfo;
 import net.minecraft.world.item.crafting.RecipeHolder;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -62,7 +70,10 @@ public class PortableTerminalJeiPlugin implements IModPlugin {
 
 	@Override
 	public void registerRecipeTransferHandlers(IRecipeTransferRegistration registration) {
-		registration.addRecipeTransferHandler(new CraftingTransferHandler(), RecipeTypes.CRAFTING);
+		IRecipeTransferHandlerHelper helper = registration.getTransferHelper();
+		// 槽位信息必须单独登记：JEI 靠它统计材料够不够、缺哪一格，没它只会一直画一个能点的「+」。
+		registration.addRecipeTransferHandler(new CraftingGridTransferInfo());
+		registration.addRecipeTransferHandler(new CraftingTransferHandler(helper), RecipeTypes.CRAFTING);
 	}
 
 	/**
@@ -120,6 +131,12 @@ public class PortableTerminalJeiPlugin implements IModPlugin {
 	private static final class CraftingTransferHandler
 		implements IRecipeTransferHandler<PortableTerminalMenu, RecipeHolder<CraftingRecipe>> {
 
+		private final IRecipeTransferHandlerHelper helper;
+
+		CraftingTransferHandler(IRecipeTransferHandlerHelper helper) {
+			this.helper = helper;
+		}
+
 		@Override
 		public Class<? extends PortableTerminalMenu> getContainerClass() {
 			return PortableTerminalMenu.class;
@@ -138,13 +155,91 @@ public class PortableTerminalJeiPlugin implements IModPlugin {
 		@Override
 		public IRecipeTransferError transferRecipe(PortableTerminalMenu menu, RecipeHolder<CraftingRecipe> recipe,
 				IRecipeSlotsView recipeSlotsView, Player player, boolean maxTransfer, boolean doTransfer) {
+			// USER_FACING 的 allowsTransfer 是 false：JEI 会把「+」按不可用处理，点下去也不会发包。
 			if (!ModConfig.craftingEnabled) {
-				return null;
+				return this.helper.createUserErrorWithTooltip(
+					Component.translatable("gui.portableterminal.jei.crafting_disabled"));
+			}
+			if (!hasMaterials(menu, player, recipe)) {
+				return this.helper.createUserErrorWithTooltip(
+					Component.translatable("gui.portableterminal.jei.missing_items"));
 			}
 			if (doTransfer) {
 				ClientSender.sendToServer(new TerminalPlaceRecipePacket(recipe.id().identifier(), maxTransfer));
 			}
 			return null;
+		}
+
+		/**
+		 * 客户端预检：按「合成取料来源」把终端聚合列表和背包当成一个物品池，逐个 ingredient 扣减。
+		 *
+		 * <p>必须逐格扣减而不是各 ingredient 单独累加：同一物品被两个 ingredient 共用
+		 * （例如两种木板）时，分开统计会把同一批材料算两遍，预检通过、服务端却凑不齐。</p>
+		 */
+		private static boolean hasMaterials(PortableTerminalMenu menu, Player player,
+				RecipeHolder<CraftingRecipe> recipe) {
+			PlacementInfo info = recipe.value().placementInfo();
+			if (info.isImpossibleToPlace()) {
+				return false;
+			}
+			List<Ingredient> ingredients = info.ingredients();
+			int[] needed = new int[ingredients.size()];
+			for (int index : info.slotsToIngredientIndex()) {
+				if (index >= 0 && index < needed.length) {
+					needed[index]++;
+				}
+			}
+
+			List<ItemStack> terminal = new ArrayList<>();
+			for (ItemStack stack : menu.getAggregatedItems()) {
+				if (!stack.isEmpty()) {
+					terminal.add(stack.copy());
+				}
+			}
+			List<ItemStack> inventory = new ArrayList<>();
+			Inventory playerInventory = player.getInventory();
+			int inventorySlots = PortableTerminalMenu.PLAYER_MAIN_SLOTS + PortableTerminalMenu.PLAYER_HOTBAR_SLOTS;
+			for (int i = 0; i < inventorySlots; i++) {
+				ItemStack stack = playerInventory.getItem(i);
+				if (!stack.isEmpty()) {
+					inventory.add(stack.copy());
+				}
+			}
+
+			List<ItemStack> pool = new ArrayList<>(terminal.size() + inventory.size());
+			// 顺序只影响「先扣哪边」，两边都要参与时顺序无所谓；仅终端模式不碰背包。
+			if (ModConfig.craftSource == ConfigSchema.CRAFT_SOURCE_TERMINAL_ONLY) {
+				pool.addAll(terminal);
+			} else if (ModConfig.craftSource == ConfigSchema.CRAFT_SOURCE_INVENTORY_FIRST) {
+				pool.addAll(inventory);
+				pool.addAll(terminal);
+			} else {
+				pool.addAll(terminal);
+				pool.addAll(inventory);
+			}
+
+			for (int i = 0; i < needed.length; i++) {
+				int remaining = needed[i];
+				if (remaining <= 0) {
+					continue;
+				}
+				Ingredient ingredient = ingredients.get(i);
+				for (ItemStack stack : pool) {
+					if (remaining <= 0) {
+						break;
+					}
+					if (stack.isEmpty() || !ingredient.test(stack)) {
+						continue;
+					}
+					int taken = Math.min(remaining, stack.getCount());
+					stack.shrink(taken);
+					remaining -= taken;
+				}
+				if (remaining > 0) {
+					return false;
+				}
+			}
+			return true;
 		}
 	}
 }

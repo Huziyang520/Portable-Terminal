@@ -52,5 +52,7 @@
   "config.portableterminal.insert_order": "容器存入顺序",
   "config.portableterminal.insert_order.nearest": "最近的优先",
   "config.portableterminal.insert_order.farthest": "最远的优先",
-  "config.portableterminal.insert_order.coordinates": "按坐标顺序"
+  "config.portableterminal.insert_order.coordinates": "按坐标顺序",
+  "gui.portableterminal.jei.missing_items": "终端和背包里的材料不足",
+  "gui.portableterminal.jei.crafting_disabled": "合成栏已关闭"
 }

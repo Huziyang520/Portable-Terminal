@@ -453,7 +453,16 @@ public class PortableTerminalMenu extends AbstractCraftingMenu {
 		}
 		placeSets((RecipeHolder<CraftingRecipe>) recipe, info, ingredients, sets);
 		updateCraftingResult(null);
+		syncTerminalItems();
 		return PostPlaceAction.NOTHING;
+	}
+
+	/** 从终端容器取过料之后把聚合列表推回客户端，否则终端格子里的数量会停在取料前。 */
+	private void syncTerminalItems() {
+		if (this.player instanceof ServerPlayer serverPlayer) {
+			Services.PLATFORM.sendToPlayer(serverPlayer,
+				TerminalItemsSyncPacket.fromItemStacks(this.aggregatedItems));
+		}
 	}
 
 	/** 按配方在每个格子里摆 {@code perSlot} 个材料；取料来源由「合成取料」设置决定。 */
@@ -528,7 +537,7 @@ public class PortableTerminalMenu extends AbstractCraftingMenu {
 		if (!this.craftingVisible || this.craftGridSlots.size() < PortableTerminalLayout.CRAFT_SLOT_COUNT) {
 			return;
 		}
-		if (!(this.player instanceof ServerPlayer serverPlayer) || !this.craftSlots.isEmpty()) {
+		if (!(this.player instanceof ServerPlayer) || !this.craftSlots.isEmpty()) {
 			return;
 		}
 		PlacementInfo info = recipe.value().placementInfo();
@@ -550,8 +559,7 @@ public class PortableTerminalMenu extends AbstractCraftingMenu {
 		placeSets(recipe, info, ingredients, 1);
 		updateCraftingResult(null);
 		this.broadcastChanges();
-		Services.PLATFORM.sendToPlayer(serverPlayer,
-			TerminalItemsSyncPacket.fromItemStacks(this.aggregatedItems));
+		syncTerminalItems();
 	}
 
 	/**

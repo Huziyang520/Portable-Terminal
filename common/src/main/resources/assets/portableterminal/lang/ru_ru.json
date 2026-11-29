@@ -52,5 +52,7 @@
   "config.portableterminal.insert_order": "Container insert order",
   "config.portableterminal.insert_order.nearest": "Nearest first",
   "config.portableterminal.insert_order.farthest": "Farthest first",
-  "config.portableterminal.insert_order.coordinates": "By coordinates"
+  "config.portableterminal.insert_order.coordinates": "By coordinates",
+  "gui.portableterminal.jei.missing_items": "Недостаточно материалов в терминале или инвентаре",
+  "gui.portableterminal.jei.crafting_disabled": "Сетка крафта отключена"
 }

@@ -52,5 +52,7 @@
   "config.portableterminal.insert_order": "Container insert order",
   "config.portableterminal.insert_order.nearest": "Nearest first",
   "config.portableterminal.insert_order.farthest": "Farthest first",
-  "config.portableterminal.insert_order.coordinates": "By coordinates"
+  "config.portableterminal.insert_order.coordinates": "By coordinates",
+  "gui.portableterminal.jei.missing_items": "Materiais insuficientes no terminal ou no inventário",
+  "gui.portableterminal.jei.crafting_disabled": "A grade de fabricação está desativada"
 }

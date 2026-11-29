@@ -52,5 +52,7 @@
   "config.portableterminal.insert_order": "Container insert order",
   "config.portableterminal.insert_order.nearest": "Nearest first",
   "config.portableterminal.insert_order.farthest": "Farthest first",
-  "config.portableterminal.insert_order.coordinates": "By coordinates"
+  "config.portableterminal.insert_order.coordinates": "By coordinates",
+  "gui.portableterminal.jei.missing_items": "ターミナルまたはインベントリに素材が足りません",
+  "gui.portableterminal.jei.crafting_disabled": "クラフト欄が無効になっています"
 }
