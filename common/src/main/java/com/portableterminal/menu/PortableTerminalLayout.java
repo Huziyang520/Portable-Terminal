@@ -62,11 +62,11 @@ public final class PortableTerminalLayout {
 	public static final int CRAFT_BAND_HEIGHT = 62;
 	public static final int CRAFT_GRID_SIZE = 3;
 	public static final int CRAFT_SLOT_COUNT = CRAFT_GRID_SIZE * CRAFT_GRID_SIZE;
-	/** 网格 / 结果 / 箭头 / 配方书按钮 / 清空按键，坐标都相对合成带顶边。 */
-	public static final int CRAFT_GRID_X = 41;
+	/** 槽位左上角（贴图里那格的第一个内部像素，边框比它早 1px）。 */
+	public static final int CRAFT_GRID_X = 42;
 	/** 槽位在贴图里比合成带顶边低 6px（贴图里第一格是边框、第二格才是槽位内部）。 */
 	public static final int CRAFT_GRID_Y = 6;
-	public static final int CRAFT_RESULT_X = 120;
+	public static final int CRAFT_RESULT_X = 121;
 	public static final int CRAFT_RESULT_Y = 24;
 	/** 箭头直接取原版工作台贴图里的那一块，尺寸与原版一致（22×15）。 */
 	public static final int CRAFT_ARROW_X = 96;
@@ -100,10 +100,11 @@ public final class PortableTerminalLayout {
 	public static final int PANEL_SOURCE_HEIGHT = 147;
 	public static final int PANEL_HEADER_HEIGHT = 31;
 	/**
-	 * 槽位行分段的源行：必须取一行**完整的**槽位（上边框 + 16px 槽 + 白色下边）。
-	 * 源图 y=31 那行是旧固定面板的首行，底部少一条白线，重复贴出来每行槽位都少 1px。
+	 * 槽位行分段的源行：y=31 起的一整行（上边框 + 16px 槽 + 收边行），且是全图唯一
+	 * 带滚动条沟槽的分段——换到别处重复贴要么沟槽断开，要么贴成合成区那三格。
+	 * 该行缺一条原版的白色收边，绘制时由界面补画。
 	 */
-	public static final int PANEL_ROW_BAND_SRC_Y = 63;
+	public static final int PANEL_ROW_BAND_SRC_Y = 31;
 	/** 页脚分段源行（不含合成带的面板）。 */
 	public static final int PANEL_FOOTER_SRC_Y = 49;
 	public static final int PANEL_CRAFT_BAND_SRC_Y = 49;
@@ -171,7 +172,8 @@ public final class PortableTerminalLayout {
 	}
 
 	public static int invTop(int rows, boolean crafting) {
-		return footerTop(rows, crafting) + 14;
+		// 页脚第一行是滚动条沟槽的封口行，背包首格的边框在它下面第 14 行，内部再低 1 行。
+		return footerTop(rows, crafting) + 15;
 	}
 
 	public static int hotbarTop(int rows, boolean crafting) {

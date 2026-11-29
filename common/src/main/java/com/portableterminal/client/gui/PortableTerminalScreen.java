@@ -88,8 +88,13 @@ public class PortableTerminalScreen extends AbstractContainerScreen<PortableTerm
 	private static final Identifier OFFHAND_ICON_SPRITE =
 		Identifier.withDefaultNamespace("container/slot/shield");
 	private static final int COL_SCROLL_THUMB  = 0xFFC6C6C6;
-	/** 滚动条沟槽底色（与面板贴图里沟槽的填充色一致）。 */
-	private static final int COL_SCROLL_TRACK  = 0xFF555555;
+	/** 滚动条沟槽：左右各 1px 描边 + 中间填充，颜色取自面板贴图里的沟槽。 */
+	private static final int COL_GROOVE_EDGE  = 0xFF000000;
+	private static final int COL_GROOVE_FILL  = 0xFF2B2B2B;
+	/** 面板底色（页脚首行那条沟槽封口黑线要用它盖掉）。 */
+	private static final int COL_PANEL_BG     = 0xFFC6C6C6;
+	/** 槽位行底部那条原版白线：贴图里这一分行没带，靠绘制补齐。 */
+	private static final int COL_SLOT_BOTTOM  = 0xFFFFFFFF;
 	private static final int COL_SCROLL_THUMB2 = 0xFF808080;
 
 	/** 合成带是否显示（来自客户端配置，打开界面时定死；改配置需要重开终端）。 */
@@ -525,9 +530,16 @@ public class PortableTerminalScreen extends AbstractContainerScreen<PortableTerm
 		gfx.blitSprite(RenderPipelines.GUI_TEXTURED, sprite,
 			srcW, srcH, 0, 0, x, y, this.guiWidth, headerH);
 		for (int row = 0; row < this.rows; row++) {
+			int bandTop = y + headerH + row * SLOT_SIZE;
 			gfx.blitSprite(RenderPipelines.GUI_TEXTURED, sprite,
 				srcW, srcH, 0, PortableTerminalLayout.PANEL_ROW_BAND_SRC_Y,
-				x, y + headerH + row * SLOT_SIZE, this.guiWidth, SLOT_SIZE);
+				x, bandTop, this.guiWidth, SLOT_SIZE);
+			// 该分段末行是收边色，补回原版每格底部那条白线（两侧留 1px 间隔色）
+			for (int col = 0; col < COLS; col++) {
+				int slotX = x + TERM_LEFT + col * SLOT_SIZE;
+				gfx.fill(slotX, bandTop + SLOT_SIZE - 1, slotX + SLOT_SIZE - 1,
+					bandTop + SLOT_SIZE, COL_SLOT_BOTTOM);
+			}
 		}
 		if (this.crafting) {
 			gfx.blitSprite(RenderPipelines.GUI_TEXTURED, sprite,
@@ -539,11 +551,7 @@ public class PortableTerminalScreen extends AbstractContainerScreen<PortableTerm
 		gfx.blitSprite(RenderPipelines.GUI_TEXTURED, sprite,
 			srcW, srcH, 0, footerSrcY,
 			x, footerTop, this.guiWidth, PortableTerminalLayout.PANEL_FOOTER_HEIGHT);
-		// 页脚首行带着滚动条沟槽的封口黑线；沟槽本来就是一条到底的凹槽，
-		// 这 1px 会被看成凭空多出来的一根黑线，用沟槽本色盖掉。
-		gfx.fill(x + PortableTerminalLayout.SCROLLBAR_LEFT + 1, footerTop,
-			x + PortableTerminalLayout.SCROLLBAR_LEFT + PortableTerminalLayout.SCROLLBAR_WIDTH - 1,
-			footerTop + 1, COL_SCROLL_TRACK);
+		drawScrollbarRail(gfx, footerTop);
 
 		// 副手槽在面板之外：原版圆角小面板外框 + 槽位底 + 原版 shield 图标（空槽时显示）
 		int offX = x + PortableTerminalLayout.OFFHAND_X;
@@ -556,6 +564,23 @@ public class PortableTerminalScreen extends AbstractContainerScreen<PortableTerm
 		}
 
 		drawScrollbarThumb(gfx);
+	}
+
+	/**
+	 * 滚动条沟槽：按轨道矩形整条重绘。
+	 *
+	 * <p>贴图里的沟槽只画在首行槽位的那一段、两端各有一条封口黑线；行数一变，这两条
+	 * 短横线就变成挂在沟槽上下的孤立黑线，中段还会断开。重绘成一条通长的凹槽即可，
+	 * 颜色与贴图里的一致。页脚首行的封口线先按面板底色盖掉。</p>
+	 */
+	private void drawScrollbarRail(GuiGraphicsExtractor gfx, int footerTop) {
+		int sx = this.leftPos + SCROLLBAR_LEFT;
+		gfx.fill(sx, footerTop, sx + SCROLLBAR_WIDTH, footerTop + 1, COL_PANEL_BG);
+
+		int railTop = this.topPos + SCROLLBAR_TOP - 1;
+		int railBottom = railTop + PortableTerminalLayout.scrollbarHeight(this.rows);
+		gfx.fill(sx, railTop, sx + SCROLLBAR_WIDTH, railBottom, COL_GROOVE_EDGE);
+		gfx.fill(sx + 1, railTop, sx + SCROLLBAR_WIDTH - 1, railBottom, COL_GROOVE_FILL);
 	}
 
 	/**
