@@ -83,9 +83,6 @@ public class PortableTerminalScreen extends AbstractContainerScreen<PortableTerm
 	private static final int RECIPE_BOOK_OFFSET = 86;
 
 	private static final int COL_TEXT          = 0xFF404040;
-	/** 原版空副手槽的 shield 图标。 */
-	private static final ResourceLocation OFFHAND_ICON_SPRITE =
-		ResourceLocation.withDefaultNamespace("container/slot/shield");
 	private static final int COL_SCROLL_THUMB  = 0xFFC6C6C6;
 	/** 滚动条沟槽：左右各 1px 描边 + 中间填充，颜色取自面板贴图里的沟槽。 */
 	private static final int COL_GROOVE_EDGE  = 0xFF000000;
@@ -647,7 +644,8 @@ public class PortableTerminalScreen extends AbstractContainerScreen<PortableTerm
 			super.render(gfx, mouseX, mouseY, partialTick);
 			this.recipeBook.render(gfx, mouseX, mouseY, partialTick);
 			if (recipeBookOpen()) {
-				this.recipeBook.renderGhostRecipe(gfx, this.leftPos, this.topPos, true, partialTick);
+				// 最后一个参数是「结果槽的 ghost 是否放大 4px」：终端合成带很紧凑，放大后会压到箭头上。
+				this.recipeBook.renderGhostRecipe(gfx, this.leftPos, this.topPos, false, partialTick);
 			}
 		}
 		this.renderTooltip(gfx, mouseX, mouseY);
@@ -709,9 +707,7 @@ public class PortableTerminalScreen extends AbstractContainerScreen<PortableTerm
 		int offY = y + PortableTerminalLayout.offhandY(this.rows, this.crafting);
 		drawFramePanel(gfx, offX - 5, offY - 5, SLOT_SIZE + 8, SLOT_SIZE + 8);
 		gfx.blitSprite(PortableTerminalLayout.SLOT_SPRITE, offX - 1, offY - 1, SLOT_SIZE, SLOT_SIZE);
-		if (this.menu.getSlot(PortableTerminalMenu.OFFHAND_INDEX).getItem().isEmpty()) {
-			gfx.blitSprite(OFFHAND_ICON_SPRITE, offX, offY, 16, 16);
-		}
+		// 1.21.1 没有 container/slot/shield 这个精灵，原版空副手槽也不画图标，这里保持空槽。
 
 		// 面板画完先 flush()，把背景这一批钉在屏幕上，免得后面的槽位 / 文字批次抢到前面去。
 		gfx.flush();
