@@ -26,6 +26,11 @@ public int size() {
 	}
 
 	@Override
+	public Object backing() {
+		return handler;
+	}
+
+	@Override
 public ItemStack get(int slot) {
 		return handler.getStackInSlot(slot);
 	}

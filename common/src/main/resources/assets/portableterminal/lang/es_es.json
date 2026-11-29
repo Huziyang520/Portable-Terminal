@@ -37,5 +37,22 @@
   "config.portableterminal.insert_order": "Container insert order",
   "config.portableterminal.insert_order.nearest": "Nearest first",
   "config.portableterminal.insert_order.farthest": "Farthest first",
-  "config.portableterminal.insert_order.coordinates": "By coordinates"
+  "config.portableterminal.insert_order.coordinates": "By coordinates",
+  "gui.portableterminal.clear_grid": "Vaciar la cuadrícula de fabricación",
+  "gui.portableterminal.sort.asc": "Ascendente",
+  "gui.portableterminal.sort.desc": "Descendente",
+  "gui.portableterminal.rows.up": "Más filas",
+  "gui.portableterminal.rows.down": "Menos filas",
+  "gui.portableterminal.craft_source.terminal_first": "Fabricar primero desde el terminal",
+  "gui.portableterminal.craft_source.inventory_first": "Fabricar primero desde el inventario",
+  "gui.portableterminal.craft_source.terminal_only": "Fabricar solo desde el terminal",
+  "gui.portableterminal.clear_dest.inventory": "Los objetos retirados van al inventario",
+  "gui.portableterminal.clear_dest.terminal": "Los objetos retirados van al terminal",
+  "gui.portableterminal.open_config": "Abrir ajustes",
+  "gui.portableterminal.jei.missing_items": "No hay suficientes materiales en el terminal o el inventario",
+  "gui.portableterminal.jei.crafting_disabled": "La cuadrícula de fabricación está desactivada",
+  "config.portableterminal.crafting_enabled": "Cuadrícula de fabricación",
+  "config.portableterminal.crafting_enabled.tooltip": "Muestra una cuadrícula de fabricación 3×3 con el libro de recetas entre el terminal y el inventario",
+  "config.portableterminal.show_recipe_book": "Mostrar botón del libro de recetas",
+  "config.portableterminal.show_recipe_book.tooltip": "Muestra el botón del libro de recetas en la cuadrícula de fabricación"
 }

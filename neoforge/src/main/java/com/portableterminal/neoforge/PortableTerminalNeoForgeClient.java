@@ -8,13 +8,16 @@ import com.portableterminal.menu.ModMenuTypes;
 import com.portableterminal.network.TerminalItemsSyncPacket;
 import com.portableterminal.platform.ClientSender;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -28,6 +31,18 @@ public class PortableTerminalNeoForgeClient {
 		// 1.21.x 的客户端发包入口与服务端同在一个类里。
 		ClientSender.install(PacketDistributor::sendToServer);
 
+		// 「打开设置」按键：原生配置屏幕只在这里引用，服务端永远加载不到它。
+		NeoForgePlatformHelper.installConfigScreenOpener(parent -> {
+			if (!(parent instanceof Screen screen)) {
+				return false;
+			}
+			ModContainer self = ModList.get().getModContainerById(PortableTerminalMod.MOD_ID).orElse(null);
+			if (self == null) {
+				return false;
+			}
+			Minecraft.getInstance().setScreen(new ConfigurationScreen(self, screen));
+			return true;
+		});
 
 		modBus.addListener(this::registerPayloads);
 		modBus.addListener(this::registerKeyMappings);

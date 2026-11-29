@@ -37,5 +37,22 @@
   "config.portableterminal.insert_order": "Container insert order",
   "config.portableterminal.insert_order.nearest": "Nearest first",
   "config.portableterminal.insert_order.farthest": "Farthest first",
-  "config.portableterminal.insert_order.coordinates": "By coordinates"
+  "config.portableterminal.insert_order.coordinates": "By coordinates",
+  "gui.portableterminal.clear_grid": "Limpar a grade de criação",
+  "gui.portableterminal.sort.asc": "Crescente",
+  "gui.portableterminal.sort.desc": "Decrescente",
+  "gui.portableterminal.rows.up": "Mais linhas",
+  "gui.portableterminal.rows.down": "Menos linhas",
+  "gui.portableterminal.craft_source.terminal_first": "Criar primeiro do terminal",
+  "gui.portableterminal.craft_source.inventory_first": "Criar primeiro do inventário",
+  "gui.portableterminal.craft_source.terminal_only": "Criar apenas do terminal",
+  "gui.portableterminal.clear_dest.inventory": "Itens retirados vão para o inventário",
+  "gui.portableterminal.clear_dest.terminal": "Itens retirados vão para o terminal",
+  "gui.portableterminal.open_config": "Abrir configurações",
+  "gui.portableterminal.jei.missing_items": "Materiais insuficientes no terminal ou no inventário",
+  "gui.portableterminal.jei.crafting_disabled": "A grade de fabricação está desativada",
+  "config.portableterminal.crafting_enabled": "Grade de criação",
+  "config.portableterminal.crafting_enabled.tooltip": "Mostra uma grade de criação 3×3 com o livro de receitas entre o terminal e o inventário",
+  "config.portableterminal.show_recipe_book": "Mostrar botão do livro de receitas",
+  "config.portableterminal.show_recipe_book.tooltip": "Mostra o botão do livro de receitas na grade de criação"
 }

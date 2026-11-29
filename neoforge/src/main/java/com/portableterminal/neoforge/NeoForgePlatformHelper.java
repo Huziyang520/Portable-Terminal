@@ -1,6 +1,7 @@
 package com.portableterminal.neoforge;
 
 import java.nio.file.Path;
+import java.util.function.Predicate;
 
 import com.portableterminal.inventory.ItemAccess;
 import com.portableterminal.platform.IPlatformHelper;
@@ -18,6 +19,21 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 
 public class NeoForgePlatformHelper implements IPlatformHelper {
+
+	/**
+	 * 打开配置界面的实现由客户端启动类装上：本类在专用服务端也会被加载，
+	 * 所以这里只持有一个回调，绝不直接引用客户端界面类。
+	 */
+	private static Predicate<Object> configScreenOpener;
+
+	public static void installConfigScreenOpener(Predicate<Object> opener) {
+		configScreenOpener = opener;
+	}
+
+	@Override
+	public boolean openConfigScreen(Object parent) {
+		return configScreenOpener != null && configScreenOpener.test(parent);
+	}
 
 	@Override
 public String getPlatformName() {

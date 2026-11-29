@@ -40,7 +40,7 @@ public interface IPlatformHelper {
 	 *
 	 * <p>只按原版 {@code Container} 检索会漏掉大量模组容器：它们一般只通过各加载器的能力系统
 	 * 暴露物品栏，并不实现 {@code Container}。这里由各加载器去查自己的能力并薄适配成 common 的
-	 * {@link ItemAccess}（Fabric：{@code ItemStorage.SIDED}；NeoForge：{@code Capabilities.Item.BLOCK}），
+	 * {@link ItemAccess}（Fabric：{@code ItemStorage.SIDED}；NeoForge：{@code Capabilities.Item.Block}），
 	 * 通用规则在 common，两端不各写一套，也不针对任何具体模组。</p>
 	 *
 	 * @return 该位置的能力适配；该位置没有物品栏则返回 {@code null}
@@ -49,5 +49,17 @@ public interface IPlatformHelper {
 
 	default String getEnvironmentName() {
 		return isDevelopmentEnvironment() ? "development" : "production";
+	}
+
+	/**
+	 * 打开本模组的配置界面。
+	 *
+	 * <p>参数用 {@code Object} 而不是 {@code Screen}，避免服务端加载这个接口时碰到只在客户端存在的类；
+	 * 各加载器的实现自己转成 {@code Screen}。</p>
+	 *
+	 * @return 是否成功打开
+	 */
+	default boolean openConfigScreen(Object parent) {
+		return false;
 	}
 }

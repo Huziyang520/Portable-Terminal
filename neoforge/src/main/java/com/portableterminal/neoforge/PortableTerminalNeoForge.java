@@ -5,6 +5,8 @@ import com.portableterminal.config.spec.PortableTerminalSpec;
 import com.portableterminal.menu.ModMenuTypes;
 import com.portableterminal.menu.PortableTerminalMenu;
 import com.portableterminal.network.OpenTerminalPacket;
+import com.portableterminal.network.TerminalCraftActionPacket;
+import com.portableterminal.network.TerminalPlaceRecipePacket;
 import com.portableterminal.network.TerminalSlotClickPacket;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerPlayer;
@@ -48,11 +50,18 @@ public class PortableTerminalNeoForge {
 
 		// Server side handling is shared with Fabric, so it lives in the common packet records.
 		registrar.playToServer(OpenTerminalPacket.TYPE, OpenTerminalPacket.CODEC,
-			(payload, context) -> context.enqueueWork(() ->
-				OpenTerminalPacket.handleServer((ServerPlayer) context.player(), payload.rows())));
+			(payload, context) -> context.enqueueWork(() -> OpenTerminalPacket.handleServer(
+				(ServerPlayer) context.player(), payload.rows(), payload.craftSource(),
+				payload.clearDestination(), payload.crafting())));
 		registrar.playToServer(TerminalSlotClickPacket.TYPE, TerminalSlotClickPacket.CODEC,
 			(payload, context) -> context.enqueueWork(() ->
 				TerminalSlotClickPacket.handleServer((ServerPlayer) context.player(), payload)));
+		registrar.playToServer(TerminalCraftActionPacket.TYPE, TerminalCraftActionPacket.CODEC,
+			(payload, context) -> context.enqueueWork(() ->
+				TerminalCraftActionPacket.handleServer((ServerPlayer) context.player(), payload)));
+		registrar.playToServer(TerminalPlaceRecipePacket.TYPE, TerminalPlaceRecipePacket.CODEC,
+			(payload, context) -> context.enqueueWork(() ->
+				TerminalPlaceRecipePacket.handleServer((ServerPlayer) context.player(), payload)));
 	}
 
 	private void registerMenuTypes(RegisterEvent event) {
