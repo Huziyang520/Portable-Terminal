@@ -79,8 +79,10 @@ public class PortableTerminalScreen extends AbstractContainerScreen<PortableTerm
 	private static final int RECIPE_BOOK_GAP = 34;
 	/** 按钮列挪到配方面板上方后，书右缘到面板左缘只剩原版那道缝。 */
 	private static final int BOOK_PANEL_GAP = 2;
-	/** 按钮列底边到配方书顶边的间距。 */
+	/** 按钮组底边到配方书顶边的间距。 */
 	private static final int BOOK_COLUMN_GAP = 4;
+	/** 配方书上方按钮组的列数（7 个按钮排成 4 + 3 两行）。 */
+	private static final int BOOK_BUTTON_COLUMNS = 4;
 	/** 原版配方书的 x 偏移（{@code RecipeBookComponent} 内部常量 86，界面宽度 147）。 */
 	private static final int RECIPE_BOOK_OFFSET = 86;
 
@@ -234,38 +236,53 @@ public class PortableTerminalScreen extends AbstractContainerScreen<PortableTerm
 
 	// ==================== 左侧按钮列定位 ====================
 
-	/** 配方书上方是否装得下整列按钮：装不下就退回面板左侧那一列。 */
+	/**
+	 * 配方书打开时按钮组一律挪到书上方的空白里，面板因此可以紧贴书。
+	 *
+	 * <p>横排而不是竖排：书上方只有一窄条，竖排 7 个按钮放不下（屏幕 GUI 高不够时整列会压到书上）。</p>
+	 */
 	private boolean buttonsAboveBook() {
-		if (!recipeBookOpen() || this.widthTooNarrow) {
-			return false;
-		}
-		int bookTop = (this.height - RecipeBookComponent.IMAGE_HEIGHT) / 2;
-		return bookTop - BOOK_COLUMN_GAP >= PortableTerminalLayout.buttonColumnHeight();
+		return recipeBookOpen() && !this.widthTooNarrow;
 	}
 
 	private int bookLeftOnScreen() {
 		return (this.width - RecipeBookComponent.IMAGE_WIDTH) / 2 - RECIPE_BOOK_OFFSET;
 	}
 
-	/** 按钮列左缘：书打开时居中于书上，否则贴在面板左外侧。 */
+	private int bookTopOnScreen() {
+		return (this.height - RecipeBookComponent.IMAGE_HEIGHT) / 2;
+	}
+
+	private int bookButtonRows() {
+		return (PortableTerminalLayout.BUTTON_COUNT + BOOK_BUTTON_COLUMNS - 1) / BOOK_BUTTON_COLUMNS;
+	}
+
+	private int bookButtonGroupWidth() {
+		return BOOK_BUTTON_COLUMNS * PortableTerminalLayout.BTN_PITCH - PortableTerminalLayout.BTN_GAP;
+	}
+
+	private int bookButtonGroupHeight() {
+		return bookButtonRows() * PortableTerminalLayout.BTN_PITCH - PortableTerminalLayout.BTN_GAP;
+	}
+
+	/** 按钮组左缘：书上方时居中于书上，否则贴在面板左外侧。 */
 	private int buttonColumnLeft() {
 		if (buttonsAboveBook()) {
 			return bookLeftOnScreen()
-				+ (RecipeBookComponent.IMAGE_WIDTH - PortableTerminalLayout.BTN_SIZE) / 2;
+				+ (RecipeBookComponent.IMAGE_WIDTH - bookButtonGroupWidth()) / 2;
 		}
 		return this.leftPos + PortableTerminalLayout.SORT_BTN_X;
 	}
 
 	/**
-	 * 按钮列顶边。
+	 * 按钮组顶边。
 	 *
 	 * <p>贴面板放时列底不得压到副手槽（外框比槽位再向外 5px），行数少的面板整列上移补足；
 	 * 上移到面板顶边仍不够时保持顶边，此时面板本身已经低于列高。</p>
 	 */
 	private int buttonColumnTop() {
 		if (buttonsAboveBook()) {
-			int bookTop = (this.height - RecipeBookComponent.IMAGE_HEIGHT) / 2;
-			return bookTop - BOOK_COLUMN_GAP - PortableTerminalLayout.buttonColumnHeight();
+			return Math.max(0, bookTopOnScreen() - BOOK_COLUMN_GAP - bookButtonGroupHeight());
 		}
 		int columnHeight = PortableTerminalLayout.buttonColumnHeight();
 		int avoidBottom = this.topPos + PortableTerminalLayout.offhandY(this.rows, this.crafting) - 5;
@@ -276,17 +293,31 @@ public class PortableTerminalScreen extends AbstractContainerScreen<PortableTerm
 		return top;
 	}
 
+	private int buttonGroupWidth() {
+		return buttonsAboveBook() ? bookButtonGroupWidth() : PortableTerminalLayout.BTN_SIZE;
+	}
+
+	private int buttonGroupHeight() {
+		return buttonsAboveBook() ? bookButtonGroupHeight() : PortableTerminalLayout.buttonColumnHeight();
+	}
+
 	private ScreenPosition buttonPosition(int index) {
+		if (buttonsAboveBook()) {
+			int col = index % BOOK_BUTTON_COLUMNS;
+			int row = index / BOOK_BUTTON_COLUMNS;
+			return new ScreenPosition(buttonColumnLeft() + col * PortableTerminalLayout.BTN_PITCH,
+				buttonColumnTop() + row * PortableTerminalLayout.BTN_PITCH);
+		}
 		return new ScreenPosition(buttonColumnLeft(),
 			buttonColumnTop() + index * PortableTerminalLayout.BTN_PITCH);
 	}
 
-	/** 点在按钮列占用的那条竖带上（用于把「书左侧空白」的吞点击让开）。 */
+	/** 点在按钮组占用的那块矩形里（用于把「书左侧空白」的吞点击让开）。 */
 	private boolean isInButtonColumn(double mouseX, double mouseY) {
 		int x = buttonColumnLeft();
 		int y = buttonColumnTop();
-		return mouseX >= x && mouseX < x + PortableTerminalLayout.BTN_SIZE
-			&& mouseY >= y && mouseY < y + PortableTerminalLayout.buttonColumnHeight();
+		return mouseX >= x && mouseX < x + buttonGroupWidth()
+			&& mouseY >= y && mouseY < y + buttonGroupHeight();
 	}
 
 	/** 配方书按钮贴在合成带左端（与工作台一样靠左）；关闭合成时挪出屏幕。 */
@@ -556,9 +587,8 @@ public class PortableTerminalScreen extends AbstractContainerScreen<PortableTerm
 		}
 		List<Rect2i> areas = new ArrayList<>();
 		areas.add(new Rect2i(this.leftPos, this.topPos, this.guiWidth, this.guiHeight));
-		// 按钮列：位置随行数与配方书状态变化，按实际坐标报，别用固定常量。
-		areas.add(new Rect2i(buttonColumnLeft(), buttonColumnTop(), PortableTerminalLayout.BTN_SIZE,
-			PortableTerminalLayout.buttonColumnHeight()));
+		// 按钮组：位置与排布随行数、配方书状态变化，按实际坐标报，别用固定常量。
+		areas.add(new Rect2i(buttonColumnLeft(), buttonColumnTop(), buttonGroupWidth(), buttonGroupHeight()));
 		// 副手槽连同它的外框（比槽位外扩 5px）。
 		areas.add(new Rect2i(this.leftPos + PortableTerminalLayout.OFFHAND_X - 5,
 			this.topPos + PortableTerminalLayout.offhandY(this.rows, this.crafting) - 5,
