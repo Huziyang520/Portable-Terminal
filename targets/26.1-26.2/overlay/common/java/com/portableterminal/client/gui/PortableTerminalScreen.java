@@ -608,7 +608,7 @@ public class PortableTerminalScreen extends AbstractContainerScreen<PortableTerm
 			gfx.blurBeforeThisStratum();
 		}
 		gfx.fillGradient(0, 0, this.width, this.height, 0xC0101010, 0xD0101010);
-		Minecraft.getInstance().gui.hud.extractDeferredSubtitles();
+		extractSubtitles();
 		this.lastMouseX = mouseX;
 		this.lastMouseY = mouseY;
 
@@ -1037,6 +1037,34 @@ public class PortableTerminalScreen extends AbstractContainerScreen<PortableTerm
 		@Override
 		protected void updateWidgetNarration(NarrationElementOutput out) {
 			// 方块按钮，无需朗读文本
+		}
+	}
+
+	/**
+	 * 延迟字幕：26.1 挂在 {@code Gui} 上，26.2 起挪进 {@code Gui.hud}，两者没有共同签名。
+	 * 反射各试一次，都缺失就静默跳过——字幕是覆盖层，不值得为它分叉整份界面代码。
+	 */
+	private static void extractSubtitles() {
+		Object gui = Minecraft.getInstance().gui;
+		if (invokeIfPresent(gui, "extractDeferredSubtitles")) {
+			return;
+		}
+		try {
+			invokeIfPresent(gui.getClass().getField("hud").get(gui), "extractDeferredSubtitles");
+		} catch (ReflectiveOperationException ignored) {
+			// 26.1 与 26.2 都不匹配时保持原样
+		}
+	}
+
+	private static boolean invokeIfPresent(Object target, String method) {
+		if (target == null) {
+			return false;
+		}
+		try {
+			target.getClass().getMethod(method).invoke(target);
+			return true;
+		} catch (ReflectiveOperationException e) {
+			return false;
 		}
 	}
 
