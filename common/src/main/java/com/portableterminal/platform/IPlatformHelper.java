@@ -50,4 +50,14 @@ public interface IPlatformHelper {
 	default String getEnvironmentName() {
 		return isDevelopmentEnvironment() ? "development" : "production";
 	}
+
+	/**
+	 * 打开本模组的配置界面；平台没有可用的配置界面时返回 {@code false}，调用方据此决定是否给出提示。
+	 *
+	 * <p>参数是 {@code Object} 而不是 {@code Screen}：这个接口在专用服务端也会被加载，
+	 * 而 {@code Screen} 是客户端类。</p>
+	 */
+	default boolean openConfigScreen(Object parent) {
+		return false;
+	}
 }

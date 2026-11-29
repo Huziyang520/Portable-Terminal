@@ -15,13 +15,14 @@ import java.util.List;
 /**
  * Asks the server to open the terminal.
  *
- * <p>1.20.2~1.20.4 has no {@code StreamCodec}/{@code RegistryFriendlyByteBuf}: a payload is just
- * {@code id()} + {@code write(FriendlyByteBuf)}, and the reader is a {@code FriendlyByteBuf.Reader}
- * handed to the loader's registrar. The field design is unchanged from the other branches:
- * {@code rows} is the client's terminal height setting, carried so the server builds the menu with
- * exactly the same slot layout the client expects.</p>
+ * <p>1.20.1 没有 {@code StreamCodec}/{@code RegistryFriendlyByteBuf}：一个载荷就是
+ * {@code id()} + {@code write(FriendlyByteBuf)}，读取端是交给加载器注册入口的
+ * {@code FriendlyByteBuf.Reader}。字段设计与其它分支一致：{@code rows} 是客户端的行数设置，
+ * 两端必须按同一套槽位布局建菜单；{@code craftSource} / {@code clearDestination} 是客户端偏好，
+ * 但配方摆放与清空网格都在服务端执行，所以也要一起带上；{@code crafting} 决定服务端是否允许摆料。</p>
  */
-public record OpenTerminalPacket(int rows) implements TerminalPayload {
+public record OpenTerminalPacket(int rows, int craftSource, int clearDestination, boolean crafting)
+	implements TerminalPayload {
 
 	public static final ResourceLocation ID = ResourceLocation.tryBuild("portableterminal", "open_terminal");
 
@@ -31,14 +32,18 @@ public ResourceLocation id() {
 
 public void write(FriendlyByteBuf buf) {
 		buf.writeByte(PortableTerminalLayout.clampRows(rows));
+		buf.writeByte(craftSource);
+		buf.writeByte(clearDestination);
+		buf.writeBoolean(crafting);
 	}
 
 	public static OpenTerminalPacket read(FriendlyByteBuf buf) {
-		return new OpenTerminalPacket(buf.readByte());
+		return new OpenTerminalPacket(buf.readByte(), buf.readByte(), buf.readByte(), buf.readBoolean());
 	}
 
 	/** Server side handling; invoked by the loader's packet bootstrap. */
-	public static void handleServer(ServerPlayer player, int rows) {
+	public static void handleServer(ServerPlayer player, int rows, int craftSource, int clearDestination,
+			boolean crafting) {
 		int clampedRows = PortableTerminalLayout.clampRows(rows);
 		List<BlockPos> containers = PortableTerminalMenu.scanNearbyContainers(player);
 
@@ -56,7 +61,8 @@ public void write(FriendlyByteBuf buf) {
 		if (player.containerMenu instanceof PortableTerminalMenu) {
 			player.doCloseContainer();
 		}
-		player.openMenu(new PortableTerminalMenuProvider(containers, clampedRows));
+		player.openMenu(new PortableTerminalMenuProvider(containers, clampedRows, craftSource, clearDestination,
+			crafting));
 
 		if (player.containerMenu instanceof PortableTerminalMenu psm) {
 			psm.rebuildAggregatedItems();
@@ -67,15 +73,26 @@ public void write(FriendlyByteBuf buf) {
 	private static class PortableTerminalMenuProvider implements net.minecraft.world.MenuProvider {
 		private final List<BlockPos> containers;
 		private final int rows;
+		private final int craftSource;
+		private final int clearDestination;
+		private final boolean crafting;
 
-		public PortableTerminalMenuProvider(List<BlockPos> containers, int rows) {
+		public PortableTerminalMenuProvider(List<BlockPos> containers, int rows, int craftSource,
+				int clearDestination, boolean crafting) {
 			this.containers = containers;
 			this.rows = rows;
+			this.craftSource = craftSource;
+			this.clearDestination = clearDestination;
+			this.crafting = crafting;
 		}
 
 		@Override
 		public PortableTerminalMenu createMenu(int containerId, net.minecraft.world.entity.player.Inventory inventory, net.minecraft.world.entity.player.Player player) {
-			return new PortableTerminalMenu(containerId, inventory, containers, rows);
+			PortableTerminalMenu menu = new PortableTerminalMenu(containerId, inventory, containers, rows);
+			menu.setCraftingModes(craftSource, clearDestination);
+			// 服务端也要知道合成带是否显示：关掉时不能往看不见的格子里摆配方
+			menu.applyViewLayout(rows, crafting);
+			return menu;
 		}
 
 		@Override

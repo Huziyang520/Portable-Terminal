@@ -60,7 +60,9 @@ public class PortableTerminalClient {
 			return;
 		}
 
-		// 行数随包发出去：服务端据此建菜单，两端槽位布局才一致。
-		ClientSender.sendToServer(new OpenTerminalPacket(ModConfig.terminalRows));
+		// 行数随包发出去：服务端据此建菜单，两端槽位布局才一致；
+		// 合成偏好也一起带上，配方摆放与清空网格都在服务端执行。
+		ClientSender.sendToServer(new OpenTerminalPacket(ModConfig.terminalRows,
+			ModConfig.craftSource, ModConfig.clearDestination, ModConfig.craftingEnabled));
 	}
 }
