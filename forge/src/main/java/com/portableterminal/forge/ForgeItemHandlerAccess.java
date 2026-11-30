@@ -23,6 +23,11 @@ public class ForgeItemHandlerAccess implements ItemAccess {
 		return handler.getSlots();
 	}
 
+	@Override
+	public Object backing() {
+		return handler;
+	}
+
 	public ItemStack get(int slot) {
 		return handler.getStackInSlot(slot);
 	}

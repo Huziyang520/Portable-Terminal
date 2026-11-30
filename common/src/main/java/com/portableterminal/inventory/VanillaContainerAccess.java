@@ -17,6 +17,11 @@ public record VanillaContainerAccess(Container container) implements ItemAccess 
 	}
 
 	@Override
+	public Object backing() {
+		return container;
+	}
+
+	@Override
 	public ItemStack get(int slot) {
 		return container.getItem(slot);
 	}

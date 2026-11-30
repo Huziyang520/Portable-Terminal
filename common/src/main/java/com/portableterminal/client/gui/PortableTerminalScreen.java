@@ -12,6 +12,7 @@ import com.portableterminal.network.TerminalCraftActionPacket;
 import com.portableterminal.network.TerminalSlotClickPacket;
 import com.portableterminal.platform.ClientSender;
 import com.portableterminal.platform.Services;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.EditBox;
@@ -810,7 +811,7 @@ public class PortableTerminalScreen extends AbstractContainerScreen<PortableTerm
 	/** 对某个终端槽位执行一次点击动作（与单点完全相同；拖拽经过其它槽位时重复调用）。 */
 	private void clickTerminalSlot(int slotIndex, int button, boolean hasShift) {
 		ItemStack carried = this.menu.getCarried();
-		if (button != 2 && !carried.isEmpty()) {
+		if (button != InputConstants.MOUSE_BUTTON_MIDDLE && !carried.isEmpty()) {
 			ClientSender.sendToServer(TerminalSlotClickPacket.deposit());
 			return;
 		}
@@ -821,7 +822,17 @@ public class PortableTerminalScreen extends AbstractContainerScreen<PortableTerm
 		}
 
 		ResourceLocation itemId = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(shown.getItem());
-		ClientSender.sendToServer(new TerminalSlotClickPacket(itemId, button, hasShift));
+		ClientSender.sendToServer(new TerminalSlotClickPacket(itemId, wireButton(button), hasShift));
+	}
+
+	/**
+	 * 协议里 0=左键（整组）、1=右键（半组）、其余按键原样。
+	 * 1.20.1 的 GLFW 编号与协议值相同，这里仍显式归一，避免各线按键语义漂移。
+	 */
+	private static int wireButton(int button) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT) return 0;
+		if (button == InputConstants.MOUSE_BUTTON_RIGHT) return 1;
+		return button;
 	}
 
 	/** 拖拽经过的新槽位触发一次点击动作；同一格只触发一次。 */
@@ -956,7 +967,7 @@ public class PortableTerminalScreen extends AbstractContainerScreen<PortableTerm
 		public void setupGhostRecipe(net.minecraft.world.item.crafting.Recipe<?> recipe, List<Slot> slots) {
 			ItemStack result = recipe.getResultItem(this.minecraft.level.registryAccess());
 			this.ghostRecipe.setRecipe(recipe);
-			Slot resultSlot = this.terminalMenu.getCraftResultSlot();
+			Slot resultSlot = this.terminalMenu.getResultSlot();
 			if (resultSlot != null) {
 				this.ghostRecipe.addIngredient(Ingredient.of(result), resultSlot.x, resultSlot.y);
 			}

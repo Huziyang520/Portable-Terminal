@@ -94,6 +94,10 @@ public class PortableTerminalMenu extends RecipeBookMenu<CraftingContainer> {
 	private boolean craftingVisible = true;
 	/** 摆放配方期间不逐格重算结果，交给摆放结束后统一算一次。 */
 	private boolean placingRecipe;
+	/** 聚合列表待同步；真正发包合并到每 tick 一次的 {@link #broadcastChanges()}。 */
+	private boolean itemsDirty;
+	/** 批量合成期间不逐次发结果槽包、也不逐次重算聚合列表，收尾统一刷新一次。 */
+	private boolean batching;
 	/** 合成取料来源（需要服务端也知道，随打开包与切换包同步）。 */
 	private int craftSource = ConfigSchema.DEFAULT_CRAFT_SOURCE;
 	/** 清空合成栏的去向。 */
@@ -153,8 +157,7 @@ public class PortableTerminalMenu extends RecipeBookMenu<CraftingContainer> {
 		Level level = playerInventory.player.level();
 		for (BlockPos pos : containerPositions) {
 			BlockEntity be = level.getBlockEntity(pos);
-			ItemAccess access = accessAt(be);
-			if (access != null) containers.add(access);
+			addContainerAccess(accessAt(be));
 		}
 
 		this.playerInventory = playerInventory;
@@ -336,7 +339,7 @@ public class PortableTerminalMenu extends RecipeBookMenu<CraftingContainer> {
 		return this.craftGridSlots;
 	}
 
-	public Slot getCraftResultSlot() {
+	public Slot getResultSlot() {
 		return this.craftResultSlot;
 	}
 
@@ -406,6 +409,9 @@ public class PortableTerminalMenu extends RecipeBookMenu<CraftingContainer> {
 			}
 		}
 		this.resultSlots.setItem(0, result);
+		if (this.batching) {
+			return;
+		}
 		// 用槽位自己的 index，不要用常量推算：槽位表是「终端固定行 + 背包 + 合成」拼出来的，
 		// 任何一处数量对不上，常量就会指到别人的槽位上（曾因此把服务端 tick 打崩）。
 		if (this.craftResultSlot == null || this.craftResultSlot.index >= this.slots.size()) {
@@ -462,6 +468,7 @@ public class PortableTerminalMenu extends RecipeBookMenu<CraftingContainer> {
 		} finally {
 			this.placingRecipe = false;
 		}
+		rebuildAggregatedItems();
 		updateCraftingResult(null);
 		syncTerminalItems();
 	}
@@ -506,7 +513,28 @@ public class PortableTerminalMenu extends RecipeBookMenu<CraftingContainer> {
 	}
 
 	/** 从终端容器取过料之后把聚合列表推回客户端，否则终端格子里的数量会停在取料前。 */
+	/**
+	 * 标记「聚合列表变了」，真正发包交给 {@link #broadcastChanges()}。
+	 *
+	 * <p>一次操作（拖拽、连点、批量合成）里会改很多次物品数量，逐次发整份列表既占带宽又会让
+	 * 客户端一帧内收到几十个包；服务端每 tick 都会调 {@code broadcastChanges}，合并成每 tick 最多一次。</p>
+	 */
 	private void syncTerminalItems() {
+		this.itemsDirty = true;
+	}
+
+	/** 外部（点击包等）改完终端物品后调用：标记待同步，下一次 broadcastChanges 发出。 */
+	public void markItemsDirty() {
+		this.itemsDirty = true;
+	}
+
+	@Override
+	public void broadcastChanges() {
+		super.broadcastChanges();
+		if (!this.itemsDirty) {
+			return;
+		}
+		this.itemsDirty = false;
 		if (this.player instanceof ServerPlayer serverPlayer) {
 			Services.PLATFORM.sendToPlayer(serverPlayer,
 				TerminalItemsSyncPacket.fromItemStacks(this.aggregatedItems));
@@ -541,12 +569,10 @@ public class PortableTerminalMenu extends RecipeBookMenu<CraftingContainer> {
 
 		@Override
 		public void onTake(Player player, ItemStack carried) {
-			// 必须先拍快照再消耗：网格清空后就查不到刚做的是哪份配方了。
-			CraftingRecipe recipe = singleSetRecipe(snapshotGrid());
+			// 先拍快照：onTake 会扣掉网格材料，之后再想知道「原来哪一格放了什么」就没依据了。
+			List<ItemStack> cells = snapshotGrid();
 			super.onTake(player, carried);
-			if (recipe != null) {
-				refillCraftGrid(recipe);
-			}
+			refillCraftGrid(cells);
 		}
 	}
 
@@ -560,47 +586,56 @@ public class PortableTerminalMenu extends RecipeBookMenu<CraftingContainer> {
 		return items;
 	}
 
-	/** 网格里只剩一套材料时返回对应的配方，否则 {@code null}。 */
-	private CraftingRecipe singleSetRecipe(List<ItemStack> snapshot) {
-		boolean any = false;
-		for (ItemStack stack : snapshot) {
-			if (!stack.isEmpty()) {
-				if (stack.getCount() > 1) {
-					return null;
-				}
-				any = true;
-			}
-		}
-		if (!any || !(this.player.level() instanceof ServerLevel level)) {
-			return null;
-		}
-		NonNullList<ItemStack> items = NonNullList.withSize(snapshot.size(), ItemStack.EMPTY);
-		for (int i = 0; i < snapshot.size(); i++) {
-			items.set(i, snapshot.get(i));
-		}
-		TransientCraftingContainer probe = new TransientCraftingContainer(this,
-			PortableTerminalLayout.CRAFT_GRID_SIZE, PortableTerminalLayout.CRAFT_GRID_SIZE, items);
-		return level.getServer().getRecipeManager()
-			.getRecipeFor(RecipeType.CRAFTING, probe, level).orElse(null);
-	}
-
-	/** 网格已空时按配方补一套材料；材料不足或配方会留下返回物时什么都不做。 */
-	private void refillCraftGrid(CraftingRecipe recipe) {
+	/**
+	 * 把刚被消耗的材料按「原来的格子」补回去，只从终端存储取。
+	 *
+	 * <p>不按配方重排：玩家可能把材料放在任意格（例如 5、6 格各放一块木板做压力板），
+	 * 按配方重排会把料挪到 1、2 格，画面与手感都会跳。玩家背包不参与补料——补料的语义是
+	 * 「终端里还有就接着合」，动背包会让人以为东西被偷了。</p>
+	 *
+	 * <p>配方留下返回物（桶之类）时整次不补：那一格已经不是原料，补一半也合不了。</p>
+	 */
+	private void refillCraftGrid(List<ItemStack> cells) {
 		if (!this.craftingVisible || this.craftGridSlots.size() < PortableTerminalLayout.CRAFT_SLOT_COUNT) {
 			return;
 		}
-		if (!(this.player instanceof ServerPlayer) || !this.craftSlots.isEmpty()) {
+		if (!(this.player instanceof ServerPlayer) || this.containers.isEmpty()) {
 			return;
 		}
-		int[] gridMap = gridMap(recipe);
-		NonNullList<Ingredient> ingredients = recipe.getIngredients();
-		int[] slotsPerIngredient = slotsPerIngredient(gridMap, ingredients.size());
-		for (int i = 0; i < slotsPerIngredient.length; i++) {
-			if (slotsPerIngredient[i] > 0 && countAvailable(ingredients.get(i)) < slotsPerIngredient[i]) {
+		int count = Math.min(cells.size(), this.craftGridSlots.size());
+		for (int i = 0; i < count; i++) {
+			ItemStack before = cells.get(i);
+			ItemStack now = this.craftGridSlots.get(i).getItem();
+			if (!now.isEmpty() && !ItemStack.isSameItemSameTags(now, before)) {
+				// 这一格换成了别的东西（返回物），整体放弃补料
 				return;
 			}
 		}
-		placeSets(gridMap, ingredients, 1);
+		boolean any = false;
+		for (int i = 0; i < count; i++) {
+			ItemStack want = cells.get(i);
+			if (want.isEmpty()) {
+				continue;
+			}
+			Slot slot = this.craftGridSlots.get(i);
+			if (slot.hasItem()) {
+				continue;
+			}
+			ItemStack taken = extractFromContainersRaw(want, want.getCount());
+			if (taken.isEmpty()) {
+				continue;
+			}
+			slot.set(taken);
+			any = true;
+		}
+		if (!any) {
+			return;
+		}
+		if (this.batching) {
+			// 批量合成由外层循环收尾统一刷新，这里逐次重算会白白扫一遍所有容器
+			return;
+		}
+		rebuildAggregatedItems();
 		updateCraftingResult(null);
 		this.broadcastChanges();
 		syncTerminalItems();
@@ -665,9 +700,6 @@ public class PortableTerminalMenu extends RecipeBookMenu<CraftingContainer> {
 		} else {
 			// 只用终端容器：不碰背包
 			result = takeFromContainers(ingredient, remaining);
-		}
-		if (!this.containers.isEmpty()) {
-			rebuildAggregatedItems();
 		}
 		return result;
 	}
@@ -778,9 +810,8 @@ public class PortableTerminalMenu extends RecipeBookMenu<CraftingContainer> {
 		}
 		if (this.player instanceof ServerPlayer serverPlayer) {
 			updateCraftingResult(null);
+			syncTerminalItems();
 			this.broadcastChanges();
-			Services.PLATFORM.sendToPlayer(serverPlayer,
-				TerminalItemsSyncPacket.fromItemStacks(this.aggregatedItems));
 		}
 		return true;
 	}
@@ -1119,11 +1150,9 @@ public class PortableTerminalMenu extends RecipeBookMenu<CraftingContainer> {
 					insertIntoContainers(extracted);
 				}
 			}
-			this.broadcastChanges();
 			// 同步给客户端（取出后终端物品数量变化）
-			if (player instanceof ServerPlayer serverPlayer) {
-				Services.PLATFORM.sendToPlayer(serverPlayer, TerminalItemsSyncPacket.fromItemStacks(this.aggregatedItems));
-			}
+			syncTerminalItems();
+			this.broadcastChanges();
 			return ItemStack.EMPTY;
 		}
 
@@ -1132,11 +1161,9 @@ public class PortableTerminalMenu extends RecipeBookMenu<CraftingContainer> {
 		ItemStack remaining = insertIntoContainers(stack);
 		slot.set(remaining);
 		slot.setChanged();
-		this.broadcastChanges();
 		// 同步给客户端（客户端需要更新 displayedItems）
-		if (player instanceof ServerPlayer serverPlayer) {
-			Services.PLATFORM.sendToPlayer(serverPlayer, TerminalItemsSyncPacket.fromItemStacks(this.aggregatedItems));
-		}
+		syncTerminalItems();
+		this.broadcastChanges();
 		return ItemStack.EMPTY;
 	}
 
@@ -1154,27 +1181,35 @@ public class PortableTerminalMenu extends RecipeBookMenu<CraftingContainer> {
 		}
 		int cap = Math.max(first.getCount(), first.getMaxStackSize());
 		int crafted = 0;
-		while (crafted < cap) {
-			ItemStack current = slot.getItem();
-			if (current.isEmpty()) {
-				break;
+		// 一次 shift 点击可能合几十次：中间不逐次发包/重算，收尾统一刷新一次
+		this.batching = true;
+		try {
+			while (crafted < cap) {
+				ItemStack current = slot.getItem();
+				if (current.isEmpty()) {
+					break;
+				}
+				if (freeSpaceIn(this.player, current) < current.getCount()) {
+					break;
+				}
+				ItemStack moving = current.copy();
+				this.moveItemStackTo(moving, PLAYER_INV_START, PLAYER_INV_END, true);
+				if (!moving.isEmpty()) {
+					break;
+				}
+				int taken = current.getCount();
+				slot.remove(taken);
+				slot.onTake(this.player, current.copy());
+				crafted += taken;
+				// 网格刚被扣掉一套，结果槽要按剩下的材料重算，下一轮才知道还能不能合
+				updateCraftingResult(null);
 			}
-			if (freeSpaceIn(this.player, current) < current.getCount()) {
-				break;
-			}
-			ItemStack moving = current.copy();
-			this.moveItemStackTo(moving, PLAYER_INV_START, PLAYER_INV_END, true);
-			if (!moving.isEmpty()) {
-				break;
-			}
-			int taken = current.getCount();
-			slot.remove(taken);
-			slot.onTake(this.player, current.copy());
-			crafted += taken;
-			// 网格刚被扣掉一套，结果槽要按剩下的材料重算，下一轮才知道还能不能合
-			updateCraftingResult(null);
+		} finally {
+			this.batching = false;
 		}
 		if (crafted > 0) {
+			rebuildAggregatedItems();
+			updateCraftingResult(null);
 			this.broadcastChanges();
 			syncTerminalItems();
 		}
@@ -1262,6 +1297,13 @@ public class PortableTerminalMenu extends RecipeBookMenu<CraftingContainer> {
 	}
 
 	public ItemStack extractFromContainers(ItemStack template, int count) {
+		ItemStack extracted = extractFromContainersRaw(template, count);
+		rebuildAggregatedItems();
+		return extracted;
+	}
+
+	/** 按模板跨容器取物，不重算聚合列表；调用方自己决定什么时候重算一次。 */
+	private ItemStack extractFromContainersRaw(ItemStack template, int count) {
 		ItemStack extracted = ItemStack.EMPTY;
 		int remaining = count;
 		// 跨容器按模板取；「怎么找、怎么扣」的规则在 ItemAccess.extractMatching，两端一致
@@ -1276,7 +1318,6 @@ public class PortableTerminalMenu extends RecipeBookMenu<CraftingContainer> {
 			}
 			remaining -= taken.getCount();
 		}
-		rebuildAggregatedItems();
 		return extracted;
 	}
 
@@ -1296,10 +1337,27 @@ public class PortableTerminalMenu extends RecipeBookMenu<CraftingContainer> {
 		containers.clear();
 		for (BlockPos pos : containerPositions) {
 			BlockEntity be = level.getBlockEntity(pos);
-			ItemAccess access = accessAt(be);
-			if (access != null) containers.add(access);
+			addContainerAccess(accessAt(be));
 		}
 		rebuildAggregatedItems();
+	}
+
+	/**
+	 * 登记一个容器访问器；同一个底层物品栏只登记一次。
+	 *
+	 * <p>多方块容器（大箱子之类）会把同一份物品栏挂在多个方块位置，逐位置登记会把物品统计两遍。</p>
+	 */
+	private void addContainerAccess(ItemAccess access) {
+		if (access == null) {
+			return;
+		}
+		Object backing = access.backing();
+		for (ItemAccess existing : containers) {
+			if (existing.backing() == backing) {
+				return;
+			}
+		}
+		containers.add(access);
 	}
 
 	public List<BlockPos> getContainerPositions() { return containerPositions; }

@@ -11,7 +11,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 
 import com.portableterminal.PortableTerminalMod;
 import com.portableterminal.menu.PortableTerminalMenu;
-import com.portableterminal.platform.Services;
 
 public record TerminalSlotClickPacket(ResourceLocation itemId, int button, boolean shift) implements TerminalPayload {
 
@@ -51,8 +50,8 @@ public void write(FriendlyByteBuf buf) {
 			if (carried.isEmpty()) return;
 			ItemStack remaining = psm.insertIntoContainers(carried.copy());
 			menu.setCarried(remaining);
+			psm.markItemsDirty();
 			menu.broadcastChanges();
-			Services.PLATFORM.sendToPlayer(player, TerminalItemsSyncPacket.fromItemStacks(psm.getAggregatedItems()));
 			return;
 		}
 
@@ -117,8 +116,8 @@ public void write(FriendlyByteBuf buf) {
 			}
 		}
 
+		psm.markItemsDirty();
 		menu.broadcastChanges();
-		Services.PLATFORM.sendToPlayer(player, TerminalItemsSyncPacket.fromItemStacks(psm.getAggregatedItems()));
 	}
 
 	/** 玩家背包（36 格，不含装备与副手）还能装下多少个这种物品。 */
