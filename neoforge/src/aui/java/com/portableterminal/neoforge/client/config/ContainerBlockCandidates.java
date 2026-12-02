@@ -13,10 +13,12 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.Container;
+import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
@@ -42,6 +44,8 @@ final class ContainerBlockCandidates {
 	private static List<Block> blocks;
 	private static Set<String> ids;
 	private static Map<Item, Integer> creativeOrder;
+	private static boolean creativeOrderFromLevel;
+	private static boolean allItemComponentsPrepared;
 
 	private ContainerBlockCandidates() {
 	}
@@ -92,19 +96,26 @@ final class ContainerBlockCandidates {
 	}
 
 	/**
-	 * 创造模式物品栏里的顺序（物品 → 序号），没有世界时返回空表。
+	 * 创造模式物品栏里的顺序（物品 → 序号）。
 	 *
-	 * <p>标签页内容要现建：`displayItems` 在创造屏打开前是空的，而且建它需要世界注册表
-	 * （主菜单里物品组件都还没绑定，建 ItemStack 会直接 NPE）。所以只在游戏内建一次并缓存。</p>
+	 * <p>主菜单里没有世界，标签页内容原本是空的；这里先用最小组件把全部物品「点亮」，
+	 * 再逐个标签页构建 displayItems，只取展示顺序，不写回 {@code CACHED_PARAMETERS}，
+	 * 进入世界后 vanilla 仍会按真实参数重建。任何标签页构建失败都单独跳过，
+	 * 最后用物品注册顺序补齐没进创造的条目（例如技术方块）。</p>
 	 */
 	static Map<Item, Integer> creativeOrder() {
-		if (creativeOrder != null) {
+		Minecraft minecraft = Minecraft.getInstance();
+		boolean hasLevel = minecraft != null && minecraft.level != null;
+		if (creativeOrder != null && (creativeOrderFromLevel || !hasLevel)) {
 			return creativeOrder;
 		}
-		Minecraft minecraft = Minecraft.getInstance();
-		if (minecraft == null || minecraft.level == null) {
-			return Map.of();
-		}
+		Map<Item, Integer> order = hasLevel ? creativeOrderFromLevel(minecraft) : creativeOrderWithoutLevel();
+		creativeOrder = order;
+		creativeOrderFromLevel = hasLevel;
+		return order;
+	}
+
+	private static Map<Item, Integer> creativeOrderFromLevel(Minecraft minecraft) {
 		Map<Item, Integer> order = new HashMap<>();
 		try {
 			LocalPlayer player = minecraft.player;
@@ -114,17 +125,78 @@ final class ContainerBlockCandidates {
 					player != null && player.canUseGameMasterBlocks(),
 					minecraft.level.registryAccess());
 			}
-			int index = 0;
 			for (CreativeModeTab tab : CreativeModeTabs.allTabs()) {
+				if (tab.getType() == CreativeModeTab.Type.SEARCH) {
+					continue;
+				}
 				for (ItemStack stack : tab.getDisplayItems()) {
-					order.putIfAbsent(stack.getItem(), index++);
+					order.putIfAbsent(stack.getItem(), order.size());
 				}
 			}
 		} catch (Throwable t) {
 			PortableTerminalMod.LOGGER.debug("Could not read the creative tab order", t);
 		}
-		creativeOrder = order;
-		return order;
+		return mergeWithRegistryOrder(order);
+	}
+
+	private static Map<Item, Integer> creativeOrderWithoutLevel() {
+		Map<Item, Integer> order = new HashMap<>();
+		try {
+			prepareAllItemComponents();
+			CreativeModeTab.ItemDisplayParameters parameters = new CreativeModeTab.ItemDisplayParameters(
+				FeatureFlags.DEFAULT_FLAGS, false,
+				RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY));
+			for (CreativeModeTab tab : CreativeModeTabs.allTabs()) {
+				if (tab.getType() == CreativeModeTab.Type.SEARCH) {
+					continue;
+				}
+				try {
+					tab.buildContents(parameters);
+				} catch (Throwable t) {
+					PortableTerminalMod.LOGGER.debug("Could not build creative tab {}", tab, t);
+				}
+				for (ItemStack stack : tab.getDisplayItems()) {
+					order.putIfAbsent(stack.getItem(), order.size());
+				}
+			}
+		} catch (Throwable t) {
+			PortableTerminalMod.LOGGER.debug("Could not build the creative tab order in the main menu", t);
+		}
+		return mergeWithRegistryOrder(order);
+	}
+
+	/** 创造列表里没有的物品按注册顺序排在后面，保证排序稳定且不会全部落到同一个 MAX。 */
+	private static Map<Item, Integer> mergeWithRegistryOrder(Map<Item, Integer> order) {
+		Map<Item, Integer> merged = new HashMap<>(order);
+		int next = merged.size();
+		for (Item item : BuiltInRegistries.ITEM) {
+			if (!merged.containsKey(item)) {
+				merged.put(item, next++);
+			}
+		}
+		return merged;
+	}
+
+	/** 主菜单里所有物品都缺组件；建创造标签页要 new ItemStack，不补就会 NPE。 */
+	private static void prepareAllItemComponents() {
+		if (allItemComponentsPrepared) {
+			return;
+		}
+		allItemComponentsPrepared = true;
+		for (Item item : BuiltInRegistries.ITEM) {
+			Holder.Reference<Item> holder = item.builtInRegistryHolder();
+			if (holder.areComponentsBound()) {
+				continue;
+			}
+			try {
+				holder.bindComponents(DataComponentMap.builder()
+					.set(DataComponents.ITEM_MODEL, BuiltInRegistries.ITEM.getKey(item))
+					.set(DataComponents.MAX_STACK_SIZE, 64)
+					.build());
+			} catch (Throwable t) {
+				PortableTerminalMod.LOGGER.debug("Could not prepare components for {}", item, t);
+			}
+		}
 	}
 
 	private static synchronized void build() {

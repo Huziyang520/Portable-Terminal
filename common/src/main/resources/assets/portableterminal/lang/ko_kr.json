@@ -74,6 +74,8 @@
   "gui.portableterminal.blocklist.manual": "namespace:block_id",
   "gui.portableterminal.blocklist.add": "추가",
   "gui.portableterminal.blocklist.done": "완료",
+  "gui.portableterminal.blocklist.cancel": "취소",
+  "gui.portableterminal.blocklist.pin_selected": "선택 항목 먼저",
   "gui.portableterminal.blocklist.missing_ui.title": "목록 편집기를 열 수 없습니다",
   "gui.portableterminal.blocklist.missing_ui": "ApricityUI가 설치되어 있지 않거나 현재 버전에 포함되어 있지 않습니다.",
   "gui.portableterminal.blocklist.select_all": "모두 선택",

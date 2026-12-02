@@ -54,6 +54,8 @@ public final class ContainerBlockListScreen extends ApricityScreen {
 	private static final String KEY_MANUAL = "gui.portableterminal.blocklist.manual";
 	private static final String KEY_ADD = "gui.portableterminal.blocklist.add";
 	private static final String KEY_DONE = "gui.portableterminal.blocklist.done";
+	private static final String KEY_CANCEL = "gui.portableterminal.blocklist.cancel";
+	private static final String KEY_PIN_SELECTED = "gui.portableterminal.blocklist.pin_selected";
 	private static final String KEY_SELECT_ALL = "gui.portableterminal.blocklist.select_all";
 	private static final String KEY_SELECT_NONE = "gui.portableterminal.blocklist.select_none";
 	private static final String KEY_SLOW_HINT = "gui.portableterminal.blocklist.slow_hint";
@@ -76,9 +78,11 @@ public final class ContainerBlockListScreen extends ApricityScreen {
 	private final Screen parent;
 
 	private boolean wired;
+	/** 界面里的当前模式，只在点「完成」时才写回配置。 */
 	private boolean whitelistTab;
 	private int sortMode;
 	private int viewMode;
+	private boolean pinSelected;
 	private Element listEl;
 	private Element countEl;
 	private Element hintEl;
@@ -88,6 +92,9 @@ public final class ContainerBlockListScreen extends ApricityScreen {
 	private Element selectEl;
 	private Input searchEl;
 	private Input manualEl;
+	private Input pinEl;
+	private final LinkedHashSet<String> blacklistDraft = new LinkedHashSet<>();
+	private final LinkedHashSet<String> whitelistDraft = new LinkedHashSet<>();
 	private final List<Row> rows = new ArrayList<>();
 
 	/** 一行候选方块；{@code icon} 是物品 id（方块物品不一定和方块同 id），没有物品时为 null。 */
@@ -141,9 +148,12 @@ public final class ContainerBlockListScreen extends ApricityScreen {
 		this.selectEl = document.getElementById("pt-select");
 		this.searchEl = document.getElementById("pt-search") instanceof Input input ? input : null;
 		this.manualEl = document.getElementById("pt-manual") instanceof Input input ? input : null;
+		this.pinEl = document.getElementById("pt-pin") instanceof Input input ? input : null;
 		this.whitelistTab = specLoaded() && PortableTerminalSpec.LIST_MODE.get() == BlockListMode.WHITELIST;
 		this.sortMode = Math.floorMod(ModConfig.blockListSort, SORT_KEYS.length);
 		this.viewMode = Math.floorMod(ModConfig.blockListView, VIEW_KEYS.length);
+		this.pinSelected = ModConfig.blockListPinSelected;
+		loadDrafts();
 		this.wired = true;
 
 		setText(document.getElementById("pt-title"), tr(KEY_TITLE));
@@ -152,12 +162,24 @@ public final class ContainerBlockListScreen extends ApricityScreen {
 		setText(document.getElementById("pt-mode-whitelist"), tr(KEY_MODE_WHITELIST));
 		setText(document.getElementById("pt-add"), tr(KEY_ADD));
 		setText(document.getElementById("pt-done"), tr(KEY_DONE));
+		setText(document.getElementById("pt-cancel"), tr(KEY_CANCEL));
+		setText(document.getElementById("pt-pin-label"), tr(KEY_PIN_SELECTED));
 		if (this.searchEl != null) {
 			this.searchEl.setAttribute("placeholder", tr(KEY_SEARCH));
 			this.searchEl.addEventListener("input", event -> applyFilter());
 		}
 		if (this.manualEl != null) {
 			this.manualEl.setAttribute("placeholder", tr(KEY_MANUAL));
+		}
+		if (this.pinEl != null) {
+			this.pinEl.setChecked(this.pinSelected);
+			this.pinEl.addEventListener("change", event -> {
+				playClickSound();
+				this.pinSelected = this.pinEl.isChecked();
+				ModConfig.blockListPinSelected = this.pinSelected;
+				ModConfig.saveState();
+				refresh();
+			});
 		}
 
 		bindClick(document, "pt-mode-blacklist", () -> switchTab(false));
@@ -166,9 +188,40 @@ public final class ContainerBlockListScreen extends ApricityScreen {
 		bindClick(document, "pt-view", this::toggleView);
 		bindClick(document, "pt-select", this::toggleSelectAll);
 		bindClick(document, "pt-add", this::addManual);
-		bindClick(document, "pt-done", this::onClose);
+		bindClick(document, "pt-cancel", this::onClose);
+		bindClick(document, "pt-done", this::commitAndClose);
 
 		refresh();
+	}
+
+	/** 进入界面时把配置快照复制成草稿；页面里所有勾选只改草稿。 */
+	private void loadDrafts() {
+		this.blacklistDraft.clear();
+		this.whitelistDraft.clear();
+		if (!specLoaded()) {
+			return;
+		}
+		for (String id : PortableTerminalSpec.BLACKLIST.get()) {
+			if (id != null && !id.isBlank()) {
+				this.blacklistDraft.add(id.trim());
+			}
+		}
+		for (String id : PortableTerminalSpec.WHITELIST.get()) {
+			if (id != null && !id.isBlank()) {
+				this.whitelistDraft.add(id.trim());
+			}
+		}
+	}
+
+	/** 点「完成」才真正写回 spec；点「取消」或直接 Esc 都走 {@link #onClose()}，不落盘。 */
+	private void commitAndClose() {
+		if (specLoaded()) {
+			PortableTerminalSpec.LIST_MODE.set(this.whitelistTab ? BlockListMode.WHITELIST : BlockListMode.BLACKLIST);
+			PortableTerminalSpec.BLACKLIST.set(new ArrayList<>(this.blacklistDraft));
+			PortableTerminalSpec.WHITELIST.set(new ArrayList<>(this.whitelistDraft));
+			PortableTerminalSpec.SPEC.save();
+		}
+		onClose();
 	}
 
 	@Override
@@ -284,9 +337,20 @@ public final class ContainerBlockListScreen extends ApricityScreen {
 			candidates.add(new Entry(BuiltInRegistries.BLOCK.getKey(block).toString(),
 				block.getName().getString(), item == Items.AIR ? null : item, iconOf(block)));
 		}
-		candidates.sort(this::compare);
+		candidates.sort((a, b) -> compareWithPin(a, b, selected));
 		entries.addAll(candidates);
 		return entries;
+	}
+
+	private int compareWithPin(Entry a, Entry b, LinkedHashSet<String> selected) {
+		if (this.pinSelected) {
+			boolean aPinned = selected.contains(a.id());
+			boolean bPinned = selected.contains(b.id());
+			if (aPinned != bPinned) {
+				return aPinned ? -1 : 1;
+			}
+		}
+		return compare(a, b);
 	}
 
 	private int compare(Entry a, Entry b) {
@@ -350,10 +414,6 @@ public final class ContainerBlockListScreen extends ApricityScreen {
 			return;
 		}
 		this.whitelistTab = whitelist;
-		if (specLoaded()) {
-			PortableTerminalSpec.LIST_MODE.set(whitelist ? BlockListMode.WHITELIST : BlockListMode.BLACKLIST);
-			PortableTerminalSpec.SPEC.save();
-		}
 		refresh();
 	}
 
@@ -392,6 +452,10 @@ public final class ContainerBlockListScreen extends ApricityScreen {
 			}
 		}
 		write(selected);
+		if (this.pinSelected) {
+			refresh();
+			return;
+		}
 		for (Row row : this.rows) {
 			row.element.getClassList().toggle("on", selected.contains(row.id));
 		}
@@ -405,6 +469,10 @@ public final class ContainerBlockListScreen extends ApricityScreen {
 			selected.add(blockId);
 		}
 		write(selected);
+		if (this.pinSelected) {
+			refresh();
+			return;
+		}
 		if (ContainerBlockCandidates.isCandidate(blockId)) {
 			for (Row row : this.rows) {
 				if (row.id.equals(blockId)) {
@@ -448,32 +516,15 @@ public final class ContainerBlockListScreen extends ApricityScreen {
 		return PortableTerminalSpec.SPEC.isLoaded();
 	}
 
+	/** 返回当前标签页草稿的副本，调用方可放心增删后交给 {@link #write(Collection)}。 */
 	private LinkedHashSet<String> currentIds() {
-		LinkedHashSet<String> ids = new LinkedHashSet<>();
-		if (!specLoaded()) {
-			return ids;
-		}
-		List<? extends String> raw = this.whitelistTab ? PortableTerminalSpec.WHITELIST.get()
-			: PortableTerminalSpec.BLACKLIST.get();
-		for (String id : raw) {
-			if (id != null && !id.isBlank()) {
-				ids.add(id.trim());
-			}
-		}
-		return ids;
+		return new LinkedHashSet<>(this.whitelistTab ? this.whitelistDraft : this.blacklistDraft);
 	}
 
 	private void write(Collection<String> ids) {
-		if (!specLoaded()) {
-			return;
-		}
-		List<String> value = new ArrayList<>(ids);
-		if (this.whitelistTab) {
-			PortableTerminalSpec.WHITELIST.set(value);
-		} else {
-			PortableTerminalSpec.BLACKLIST.set(value);
-		}
-		PortableTerminalSpec.SPEC.save();
+		LinkedHashSet<String> target = this.whitelistTab ? this.whitelistDraft : this.blacklistDraft;
+		target.clear();
+		target.addAll(ids);
 	}
 
 	// ==================== 小工具 ====================

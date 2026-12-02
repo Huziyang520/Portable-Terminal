@@ -74,6 +74,8 @@
   "gui.portableterminal.blocklist.manual": "命名空間:方塊ID",
   "gui.portableterminal.blocklist.add": "新增",
   "gui.portableterminal.blocklist.done": "完成",
+  "gui.portableterminal.blocklist.cancel": "取消",
+  "gui.portableterminal.blocklist.pin_selected": "已選置頂",
   "gui.portableterminal.blocklist.missing_ui.title": "無法開啟編輯列表",
   "gui.portableterminal.blocklist.missing_ui": "未安裝晴雪UI（AUI）或你目前遊玩的版本沒有晴雪UI",
   "gui.portableterminal.blocklist.select_all": "全選",

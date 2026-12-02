@@ -74,6 +74,8 @@
   "gui.portableterminal.blocklist.manual": "namespace:block_id",
   "gui.portableterminal.blocklist.add": "追加",
   "gui.portableterminal.blocklist.done": "完了",
+  "gui.portableterminal.blocklist.cancel": "キャンセル",
+  "gui.portableterminal.blocklist.pin_selected": "選択済みを先頭",
   "gui.portableterminal.blocklist.missing_ui.title": "リストエディタを開けません",
   "gui.portableterminal.blocklist.missing_ui": "ApricityUI がインストールされていないか、お使いのバージョンには含まれていません。",
   "gui.portableterminal.blocklist.select_all": "すべて選択",

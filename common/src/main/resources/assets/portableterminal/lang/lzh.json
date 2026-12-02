@@ -74,6 +74,8 @@
   "gui.portableterminal.blocklist.manual": "命名:方塊ID",
   "gui.portableterminal.blocklist.add": "添",
   "gui.portableterminal.blocklist.done": "畢",
+  "gui.portableterminal.blocklist.cancel": "取消",
+  "gui.portableterminal.blocklist.pin_selected": "已選者居前",
   "gui.portableterminal.blocklist.missing_ui.title": "名錄不可開",
   "gui.portableterminal.blocklist.missing_ui": "未裝晴雪UI（AUI），或所遊之版無晴雪UI",
   "gui.portableterminal.blocklist.select_all": "盡選",

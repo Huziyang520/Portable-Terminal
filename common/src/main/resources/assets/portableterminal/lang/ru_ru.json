@@ -74,6 +74,8 @@
   "gui.portableterminal.blocklist.manual": "namespace:block_id",
   "gui.portableterminal.blocklist.add": "Добавить",
   "gui.portableterminal.blocklist.done": "Готово",
+  "gui.portableterminal.blocklist.cancel": "Отмена",
+  "gui.portableterminal.blocklist.pin_selected": "Выбранные сверху",
   "gui.portableterminal.blocklist.missing_ui.title": "Не удалось открыть редактор списков",
   "gui.portableterminal.blocklist.missing_ui": "ApricityUI не установлен или отсутствует в вашей версии.",
   "gui.portableterminal.blocklist.select_all": "Выбрать все",

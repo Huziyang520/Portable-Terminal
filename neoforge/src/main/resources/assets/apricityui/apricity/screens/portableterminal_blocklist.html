@@ -77,8 +77,8 @@
 
         #pt-search {
             flex: 1;
-            min-height: 40px;
-            font-size: 16px;
+            min-height: 42px;
+            font-size: 19px;
         }
 
         #pt-app .pt-tool {
@@ -226,9 +226,27 @@
         }
 
         #pt-manual {
-            width: 340px;
-            min-height: 40px;
-            font-size: 15px;
+            width: 280px;
+            min-height: 42px;
+            font-size: 19px;
+        }
+
+        /* 已选置顶勾选框：跟工具按钮同一行，文字与框垂直居中。 */
+        #pt-app .pt-check {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 14px;
+            color: var(--ink);
+            white-space: nowrap;
+            cursor: pointer;
+        }
+
+        #pt-app .pt-check input {
+            width: 20px;
+            height: 20px;
+            margin: 0;
+            accent-color: var(--green);
         }
 
         #pt-spacer {
@@ -238,6 +256,10 @@
         #pt-count {
             font-size: 15px;
             color: var(--ink-muted);
+        }
+
+        #pt-cancel {
+            min-width: 90px;
         }
 
         #pt-done {
@@ -260,6 +282,7 @@
                 <div id="pt-sort" class="button pt-tool"></div>
                 <div id="pt-view" class="button pt-tool"></div>
                 <div id="pt-select" class="button pt-tool"></div>
+                <label class="pt-check"><input id="pt-pin" type="checkbox"><span id="pt-pin-label"></span></label>
             </div>
             <div id="pt-list"></div>
             <div id="pt-note"></div>
@@ -269,6 +292,7 @@
             <div id="pt-add" class="button pt-tool"></div>
             <div id="pt-spacer"></div>
             <div id="pt-count"></div>
+            <div id="pt-cancel" class="button"></div>
             <div id="pt-done" class="button button-primary"></div>
         </div>
     </div>

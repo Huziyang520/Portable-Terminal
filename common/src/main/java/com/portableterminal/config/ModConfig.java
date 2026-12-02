@@ -38,6 +38,8 @@ public final class ModConfig {
 	public static volatile int blockListSort = 0;
 	/** 编辑列表页的显示方式：0 列表 / 1 图标网格。 */
 	public static volatile int blockListView = 0;
+	/** 编辑列表页是否把已勾选的条目排到最前面。 */
+	public static volatile boolean blockListPinSelected = false;
 
 	private static final List<String> BLACKLIST = new ArrayList<>();
 	private static final List<String> WHITELIST = new ArrayList<>();
@@ -138,6 +140,9 @@ public final class ModConfig {
 			if (obj.has("blockListView")) {
 				blockListView = Math.floorMod(obj.get("blockListView").getAsInt(), 2);
 			}
+			if (obj.has("blockListPinSelected")) {
+				blockListPinSelected = obj.get("blockListPinSelected").getAsBoolean();
+			}
 		} catch (Exception e) {
 			PortableTerminalMod.LOGGER.error("Failed to read the terminal state file, keeping defaults.", e);
 		}
@@ -151,6 +156,7 @@ public final class ModConfig {
 		obj.addProperty("clearDestination", clearDestination);
 		obj.addProperty("blockListSort", blockListSort);
 		obj.addProperty("blockListView", blockListView);
+		obj.addProperty("blockListPinSelected", blockListPinSelected);
 		try {
 			Files.writeString(statePath(), GSON.toJson(obj));
 		} catch (IOException e) {

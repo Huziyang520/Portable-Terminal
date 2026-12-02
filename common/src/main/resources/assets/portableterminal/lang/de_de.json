@@ -74,6 +74,8 @@
   "gui.portableterminal.blocklist.manual": "namespace:block_id",
   "gui.portableterminal.blocklist.add": "Hinzufügen",
   "gui.portableterminal.blocklist.done": "Fertig",
+  "gui.portableterminal.blocklist.cancel": "Abbrechen",
+  "gui.portableterminal.blocklist.pin_selected": "Ausgewählte zuerst",
   "gui.portableterminal.blocklist.missing_ui.title": "Listeneditor nicht verfügbar",
   "gui.portableterminal.blocklist.missing_ui": "ApricityUI ist nicht installiert oder in deiner Version nicht enthalten.",
   "gui.portableterminal.blocklist.select_all": "Alle auswählen",
