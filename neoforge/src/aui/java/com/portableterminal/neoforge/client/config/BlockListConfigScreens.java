@@ -4,8 +4,10 @@ import com.portableterminal.PortableTerminalMod;
 import net.minecraft.client.gui.screens.Screen;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
+import net.neoforged.neoforge.common.NeoForge;
 
 /**
  * 配置屏的接线点：把原生分区屏换成带「编辑列表」入口的子类。
@@ -19,6 +21,9 @@ public final class BlockListConfigScreens {
 	public static final String KEY_OPEN = "config.portableterminal.open_block_list";
 	public static final String KEY_OPEN_TOOLTIP = "config.portableterminal.open_block_list.tooltip";
 
+	private static boolean warmUpRequested;
+	private static boolean warmedUp;
+
 	private BlockListConfigScreens() {
 	}
 
@@ -26,6 +31,26 @@ public final class BlockListConfigScreens {
 		container.registerExtensionPoint(IConfigScreenFactory.class, (mod, parent) ->
 			new ConfigurationScreen(mod, parent, (screen, type, modConfig, title) ->
 				new BlockListSectionScreen(screen, type, modConfig, title)));
+		warmUpOnFirstTick();
+	}
+
+	/** 候选方块要遍历注册表并逐个建方块实体，放在第一次客户端 tick 里跑，别让第一次开界面卡一下。 */
+	private static void warmUpOnFirstTick() {
+		if (warmUpRequested) {
+			return;
+		}
+		warmUpRequested = true;
+		NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> {
+			if (warmedUp) {
+				return;
+			}
+			warmedUp = true;
+			try {
+				ContainerBlockCandidates.warmUp();
+			} catch (Throwable t) {
+				PortableTerminalMod.LOGGER.debug("Container block warm-up failed", t);
+			}
+		});
 	}
 
 	/**

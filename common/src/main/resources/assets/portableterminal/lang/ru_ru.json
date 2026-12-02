@@ -75,5 +75,10 @@
   "gui.portableterminal.blocklist.add": "Добавить",
   "gui.portableterminal.blocklist.done": "Готово",
   "gui.portableterminal.blocklist.missing_ui.title": "Не удалось открыть редактор списков",
-  "gui.portableterminal.blocklist.missing_ui": "ApricityUI не установлен или отсутствует в вашей версии."
+  "gui.portableterminal.blocklist.missing_ui": "ApricityUI не установлен или отсутствует в вашей версии.",
+  "gui.portableterminal.blocklist.select_all": "Выбрать все",
+  "gui.portableterminal.blocklist.select_none": "Снять выбор",
+  "gui.portableterminal.blocklist.sort.creative": "Сортировка: творческая",
+  "gui.portableterminal.blocklist.sort.name": "Сортировка: имя",
+  "gui.portableterminal.blocklist.sort.id": "Сортировка: ID"
 }

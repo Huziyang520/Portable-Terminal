@@ -75,5 +75,10 @@
   "gui.portableterminal.blocklist.add": "添",
   "gui.portableterminal.blocklist.done": "畢",
   "gui.portableterminal.blocklist.missing_ui.title": "名錄不可開",
-  "gui.portableterminal.blocklist.missing_ui": "未裝晴雪UI（AUI），或所遊之版無晴雪UI"
+  "gui.portableterminal.blocklist.missing_ui": "未裝晴雪UI（AUI），或所遊之版無晴雪UI",
+  "gui.portableterminal.blocklist.select_all": "盡選",
+  "gui.portableterminal.blocklist.select_none": "盡去",
+  "gui.portableterminal.blocklist.sort.creative": "序：創造",
+  "gui.portableterminal.blocklist.sort.name": "序：名",
+  "gui.portableterminal.blocklist.sort.id": "序：識"
 }

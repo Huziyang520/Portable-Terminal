@@ -75,5 +75,10 @@
   "gui.portableterminal.blocklist.add": "添加",
   "gui.portableterminal.blocklist.done": "完成",
   "gui.portableterminal.blocklist.missing_ui.title": "无法打开编辑列表",
-  "gui.portableterminal.blocklist.missing_ui": "未安装晴雪UI（AUI）或你当前游玩的版本没有晴雪UI"
+  "gui.portableterminal.blocklist.missing_ui": "未安装晴雪UI（AUI）或你当前游玩的版本没有晴雪UI",
+  "gui.portableterminal.blocklist.select_all": "全选",
+  "gui.portableterminal.blocklist.select_none": "全不选",
+  "gui.portableterminal.blocklist.sort.creative": "排序：创造模式",
+  "gui.portableterminal.blocklist.sort.name": "排序：名称",
+  "gui.portableterminal.blocklist.sort.id": "排序：ID"
 }

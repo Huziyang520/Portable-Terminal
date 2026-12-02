@@ -75,5 +75,10 @@
   "gui.portableterminal.blocklist.add": "추가",
   "gui.portableterminal.blocklist.done": "완료",
   "gui.portableterminal.blocklist.missing_ui.title": "목록 편집기를 열 수 없습니다",
-  "gui.portableterminal.blocklist.missing_ui": "ApricityUI가 설치되어 있지 않거나 현재 버전에 포함되어 있지 않습니다."
+  "gui.portableterminal.blocklist.missing_ui": "ApricityUI가 설치되어 있지 않거나 현재 버전에 포함되어 있지 않습니다.",
+  "gui.portableterminal.blocklist.select_all": "모두 선택",
+  "gui.portableterminal.blocklist.select_none": "모두 해제",
+  "gui.portableterminal.blocklist.sort.creative": "정렬: 크리에이티브",
+  "gui.portableterminal.blocklist.sort.name": "정렬: 이름",
+  "gui.portableterminal.blocklist.sort.id": "정렬: ID"
 }

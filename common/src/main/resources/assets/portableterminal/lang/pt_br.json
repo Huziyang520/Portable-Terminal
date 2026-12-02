@@ -75,5 +75,10 @@
   "gui.portableterminal.blocklist.add": "Adicionar",
   "gui.portableterminal.blocklist.done": "Concluído",
   "gui.portableterminal.blocklist.missing_ui.title": "Não foi possível abrir o editor de listas",
-  "gui.portableterminal.blocklist.missing_ui": "O ApricityUI não está instalado ou não está incluído na sua versão."
+  "gui.portableterminal.blocklist.missing_ui": "O ApricityUI não está instalado ou não está incluído na sua versão.",
+  "gui.portableterminal.blocklist.select_all": "Selecionar tudo",
+  "gui.portableterminal.blocklist.select_none": "Limpar seleção",
+  "gui.portableterminal.blocklist.sort.creative": "Ordem: criativo",
+  "gui.portableterminal.blocklist.sort.name": "Ordem: nome",
+  "gui.portableterminal.blocklist.sort.id": "Ordem: ID"
 }

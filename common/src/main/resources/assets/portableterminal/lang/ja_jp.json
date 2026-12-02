@@ -75,5 +75,10 @@
   "gui.portableterminal.blocklist.add": "追加",
   "gui.portableterminal.blocklist.done": "完了",
   "gui.portableterminal.blocklist.missing_ui.title": "リストエディタを開けません",
-  "gui.portableterminal.blocklist.missing_ui": "ApricityUI がインストールされていないか、お使いのバージョンには含まれていません。"
+  "gui.portableterminal.blocklist.missing_ui": "ApricityUI がインストールされていないか、お使いのバージョンには含まれていません。",
+  "gui.portableterminal.blocklist.select_all": "すべて選択",
+  "gui.portableterminal.blocklist.select_none": "すべて解除",
+  "gui.portableterminal.blocklist.sort.creative": "並び: クリエイティブ",
+  "gui.portableterminal.blocklist.sort.name": "並び: 名前",
+  "gui.portableterminal.blocklist.sort.id": "並び: ID"
 }

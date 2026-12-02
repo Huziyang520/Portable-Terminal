@@ -75,5 +75,10 @@
   "gui.portableterminal.blocklist.add": "Add",
   "gui.portableterminal.blocklist.done": "Done",
   "gui.portableterminal.blocklist.missing_ui.title": "Cannot open the list editor",
-  "gui.portableterminal.blocklist.missing_ui": "ApricityUI is not installed, or the version you are playing does not include it."
+  "gui.portableterminal.blocklist.missing_ui": "ApricityUI is not installed, or the version you are playing does not include it.",
+  "gui.portableterminal.blocklist.select_all": "Select all",
+  "gui.portableterminal.blocklist.select_none": "Clear selection",
+  "gui.portableterminal.blocklist.sort.creative": "Sort: Creative",
+  "gui.portableterminal.blocklist.sort.name": "Sort: Name",
+  "gui.portableterminal.blocklist.sort.id": "Sort: ID"
 }

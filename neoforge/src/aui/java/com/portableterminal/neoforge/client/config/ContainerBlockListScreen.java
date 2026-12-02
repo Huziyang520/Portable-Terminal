@@ -5,9 +5,11 @@ import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import com.portableterminal.PortableTerminalMod;
 import com.portableterminal.config.BlockListMode;
+import com.portableterminal.config.ModConfig;
 import com.portableterminal.config.spec.PortableTerminalSpec;
 import com.portableterminal.util.PinyinSearch;
 import com.sighs.apricityui.element.Input;
@@ -25,8 +27,8 @@ import net.minecraft.world.level.block.Block;
 /**
  * 容器方块名单的可视化配置页（黑名单 / 白名单）。
  *
- * <p>页面只提供骨架与样式，数据与交互都在这里：26.3 的页面脚本要额外的 Rhino 运行时，
- * 缺了它页面照样能画，但脚本会整段跳过，所以不能把逻辑写进 {@code <script>}。</p>
+ * <p>页面只提供骨架与样式（基岩版 Ore 主题），数据与交互都在这里：26.3 的页面脚本要额外的 Rhino
+ * 运行时，缺了它页面照样能画，但脚本会整段跳过，所以不能把逻辑写进 {@code <script>}。</p>
  *
  * <p>勾选结果直接写回配置 spec 并保存，运行期快照随后由重载事件刷新，不需要重启。</p>
  */
@@ -49,25 +51,49 @@ public final class ContainerBlockListScreen extends ApricityScreen {
 	private static final String KEY_MANUAL = "gui.portableterminal.blocklist.manual";
 	private static final String KEY_ADD = "gui.portableterminal.blocklist.add";
 	private static final String KEY_DONE = "gui.portableterminal.blocklist.done";
+	private static final String KEY_SELECT_ALL = "gui.portableterminal.blocklist.select_all";
+	private static final String KEY_SELECT_NONE = "gui.portableterminal.blocklist.select_none";
+	private static final String[] SORT_KEYS = {
+		"gui.portableterminal.blocklist.sort.creative",
+		"gui.portableterminal.blocklist.sort.name",
+		"gui.portableterminal.blocklist.sort.id"
+	};
+
+	private static final int SORT_CREATIVE = 0;
+	private static final int SORT_NAME = 1;
+	private static final int SORT_ID = 2;
 
 	private final Screen parent;
 
 	private boolean wired;
 	private boolean whitelistTab;
+	private int sortMode;
 	private Element listEl;
 	private Element countEl;
 	private Element hintEl;
 	private Element noteEl;
+	private Element sortEl;
+	private Element selectEl;
 	private Input searchEl;
 	private Input manualEl;
 	private final List<Row> rows = new ArrayList<>();
 
-	/** 一行候选方块；{@code name} 只用于搜索，{@code id} 是配置里存的字符串。 */
-	private record Row(Element element, String id, String name) {
+	/** 一行候选方块；{@code icon} 是物品 id（方块物品不一定和方块同 id），没有物品时为 null。 */
+	private record Entry(String id, String name, Item item, String icon) {
 	}
 
-	/** {@code icon} 是物品 id（方块物品不一定和方块同 id，比如带朝向的变体），没有物品时为 null。 */
-	private record Entry(String id, String name, String icon) {
+	/** 渲染出来的一行；{@code visible} 跟着搜索过滤走，供「全选」判断当前可见范围。 */
+	private static final class Row {
+		private final Element element;
+		private final String id;
+		private final String name;
+		private boolean visible = true;
+
+		private Row(Element element, String id, String name) {
+			this.element = element;
+			this.id = id;
+			this.name = name;
+		}
 	}
 
 	public ContainerBlockListScreen(Screen parent) {
@@ -82,6 +108,7 @@ public final class ContainerBlockListScreen extends ApricityScreen {
 		super.init();
 		Document document = getLinkedDocument();
 		if (document == null) {
+			PortableTerminalMod.LOGGER.warn("Block list page {} could not be created.", TEMPLATE);
 			return;
 		}
 		// 窗口尺寸变化会再走一次 init()，此时页面还活着，不能重复挂监听。
@@ -97,9 +124,12 @@ public final class ContainerBlockListScreen extends ApricityScreen {
 		this.countEl = document.getElementById("pt-count");
 		this.hintEl = document.getElementById("pt-hint");
 		this.noteEl = document.getElementById("pt-note");
+		this.sortEl = document.getElementById("pt-sort");
+		this.selectEl = document.getElementById("pt-select");
 		this.searchEl = document.getElementById("pt-search") instanceof Input input ? input : null;
 		this.manualEl = document.getElementById("pt-manual") instanceof Input input ? input : null;
 		this.whitelistTab = specLoaded() && PortableTerminalSpec.LIST_MODE.get() == BlockListMode.WHITELIST;
+		this.sortMode = Math.floorMod(ModConfig.blockListSort, SORT_KEYS.length);
 		this.wired = true;
 
 		setText(document.getElementById("pt-title"), tr(KEY_TITLE));
@@ -117,6 +147,8 @@ public final class ContainerBlockListScreen extends ApricityScreen {
 
 		bindClick(document, "pt-mode-blacklist", () -> switchTab(false));
 		bindClick(document, "pt-mode-whitelist", () -> switchTab(true));
+		bindClick(document, "pt-sort", this::cycleSort);
+		bindClick(document, "pt-select", this::toggleSelectAll);
 		bindClick(document, "pt-add", this::addManual);
 		bindClick(document, "pt-done", this::onClose);
 
@@ -140,6 +172,7 @@ public final class ContainerBlockListScreen extends ApricityScreen {
 		}
 		updateModeButtons();
 		setText(this.hintEl, tr(this.whitelistTab ? KEY_HINT_WHITELIST : KEY_HINT_BLACKLIST));
+		setText(this.sortEl, tr(SORT_KEYS[this.sortMode]));
 		renderRows();
 		applyFilter();
 		updateCount();
@@ -153,10 +186,10 @@ public final class ContainerBlockListScreen extends ApricityScreen {
 		Element blacklist = document.getElementById("pt-mode-blacklist");
 		Element whitelist = document.getElementById("pt-mode-whitelist");
 		if (blacklist != null) {
-			blacklist.getClassList().toggle("active", !this.whitelistTab);
+			blacklist.getClassList().toggle("on", !this.whitelistTab);
 		}
 		if (whitelist != null) {
-			whitelist.getClassList().toggle("active", this.whitelistTab);
+			whitelist.getClassList().toggle("on", this.whitelistTab);
 		}
 	}
 
@@ -165,7 +198,7 @@ public final class ContainerBlockListScreen extends ApricityScreen {
 		LinkedHashSet<String> selected = currentIds();
 		int limit = Math.min(entries.size(), MAX_ROWS);
 
-		StringBuilder html = new StringBuilder(limit * 96);
+		StringBuilder html = new StringBuilder(limit * 128);
 		for (int i = 0; i < limit; i++) {
 			Entry entry = entries.get(i);
 			boolean on = selected.contains(entry.id());
@@ -175,7 +208,7 @@ public final class ContainerBlockListScreen extends ApricityScreen {
 			}
 			html.append("\" data-id=\"").append(escape(entry.id())).append("\">");
 			if (entry.icon() != null) {
-				html.append("<item>").append(escape(entry.icon())).append("</item>");
+				html.append("<item class=\"pt-icon\">").append(escape(entry.icon())).append("</item>");
 			} else {
 				html.append("<div class=\"pt-noicon\"></div>");
 			}
@@ -218,32 +251,73 @@ public final class ContainerBlockListScreen extends ApricityScreen {
 				continue;
 			}
 			Block block = lookup(id);
-			entries.add(new Entry(id, block != null ? block.getName().getString() : id, iconOf(block)));
+			entries.add(new Entry(id, block != null ? block.getName().getString() : id,
+				block == null ? null : block.asItem(), iconOf(block)));
 		}
+
+		List<Entry> candidates = new ArrayList<>();
 		for (Block block : ContainerBlockCandidates.all()) {
-			String id = BuiltInRegistries.BLOCK.getKey(block).toString();
-			entries.add(new Entry(id, block.getName().getString(), iconOf(block)));
+			Item item = block.asItem();
+			candidates.add(new Entry(BuiltInRegistries.BLOCK.getKey(block).toString(),
+				block.getName().getString(), item == Items.AIR ? null : item, iconOf(block)));
 		}
+		candidates.sort(this::compare);
+		entries.addAll(candidates);
 		return entries;
+	}
+
+	private int compare(Entry a, Entry b) {
+		int cmp;
+		if (this.sortMode == SORT_CREATIVE) {
+			cmp = Integer.compare(creativeIndex(a.item()), creativeIndex(b.item()));
+		} else if (this.sortMode == SORT_ID) {
+			cmp = a.id().compareTo(b.id());
+		} else {
+			cmp = a.name().compareToIgnoreCase(b.name());
+		}
+		return cmp != 0 ? cmp : a.name().compareToIgnoreCase(b.name());
+	}
+
+	private static int creativeIndex(Item item) {
+		if (item == null) {
+			return Integer.MAX_VALUE;
+		}
+		Map<Item, Integer> order = ContainerBlockCandidates.creativeOrder();
+		Integer index = order.get(item);
+		return index != null ? index : Integer.MAX_VALUE;
 	}
 
 	private void applyFilter() {
 		String query = searchText();
 		for (Row row : this.rows) {
-			boolean show = query.isEmpty() || matches(row, query);
-			row.element().setInlineStyleProperty("display", show ? "flex" : "none");
+			row.visible = query.isEmpty() || matches(row, query);
+			row.element.setInlineStyleProperty("display", row.visible ? "flex" : "none");
 		}
+		updateSelectButton();
 	}
 
 	private boolean matches(Row row, String query) {
-		if (PinyinSearch.matches(row.name(), query)) {
+		if (PinyinSearch.matches(row.name, query)) {
 			return true;
 		}
-		return row.id().toLowerCase(Locale.ROOT).contains(query);
+		return row.id.toLowerCase(Locale.ROOT).contains(query);
 	}
 
 	private void updateCount() {
 		setText(this.countEl, tr(KEY_SELECTED, currentIds().size()));
+		updateSelectButton();
+	}
+
+	private void updateSelectButton() {
+		LinkedHashSet<String> selected = currentIds();
+		boolean allOn = !this.rows.isEmpty();
+		for (Row row : this.rows) {
+			if (row.visible && !selected.contains(row.id)) {
+				allOn = false;
+				break;
+			}
+		}
+		setText(this.selectEl, tr(allOn ? KEY_SELECT_NONE : KEY_SELECT_ALL));
 	}
 
 	// ==================== 交互 ====================
@@ -260,6 +334,40 @@ public final class ContainerBlockListScreen extends ApricityScreen {
 		refresh();
 	}
 
+	private void cycleSort() {
+		this.sortMode = (this.sortMode + 1) % SORT_KEYS.length;
+		ModConfig.blockListSort = this.sortMode;
+		ModConfig.saveState();
+		refresh();
+	}
+
+	/** 一键全选 / 全不选：只作用于当前搜索可见的行。 */
+	private void toggleSelectAll() {
+		LinkedHashSet<String> selected = currentIds();
+		boolean allOn = !this.rows.isEmpty();
+		for (Row row : this.rows) {
+			if (row.visible && !selected.contains(row.id)) {
+				allOn = false;
+				break;
+			}
+		}
+		for (Row row : this.rows) {
+			if (!row.visible) {
+				continue;
+			}
+			if (allOn) {
+				selected.remove(row.id);
+			} else {
+				selected.add(row.id);
+			}
+		}
+		write(selected);
+		for (Row row : this.rows) {
+			row.element.getClassList().toggle("on", selected.contains(row.id));
+		}
+		updateCount();
+	}
+
 	private void toggle(String blockId) {
 		LinkedHashSet<String> selected = currentIds();
 		if (!selected.remove(blockId)) {
@@ -268,8 +376,8 @@ public final class ContainerBlockListScreen extends ApricityScreen {
 		write(selected);
 		if (ContainerBlockCandidates.isCandidate(blockId)) {
 			for (Row row : this.rows) {
-				if (row.id().equals(blockId)) {
-					row.element().getClassList().toggle("on", selected.contains(blockId));
+				if (row.id.equals(blockId)) {
+					row.element.getClassList().toggle("on", selected.contains(blockId));
 				}
 			}
 		} else {
@@ -361,7 +469,7 @@ public final class ContainerBlockListScreen extends ApricityScreen {
 			return null;
 		}
 		// 主菜单里还没加载过任何世界时物品组件尚未绑定，构造 ItemStack 会直接 NPE；
-		// 晴雪UI 的 <item> 元素会在 tick 里解析文本并构造 ItemStack，所以这种状态下不给图标。
+		// 晴雪UI 的 <item> 元素会在 tick 里解析文本并构造 ItemStack，所以这种状态下干脆不给图标。
 		if (!item.builtInRegistryHolder().areComponentsBound()) {
 			return null;
 		}
