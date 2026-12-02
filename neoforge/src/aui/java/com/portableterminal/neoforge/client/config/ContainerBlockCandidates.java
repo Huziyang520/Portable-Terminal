@@ -12,15 +12,16 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.core.RegistryAccess;
-import net.minecraft.core.component.DataComponentInitializers;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -58,27 +59,35 @@ final class ContainerBlockCandidates {
 	/** 预热：在第一次客户端 tick 里跑，把首次打开界面的开销挪到看不见的地方。 */
 	static void warmUp() {
 		build();
-		Thread binder = new Thread(ContainerBlockCandidates::bindItemComponents, "portableterminal-components");
-		binder.setDaemon(true);
-		binder.start();
+		prepareIconComponents();
 	}
 
 	/**
-	 * 提前把物品组件绑上，不然主菜单里（还没加载过任何世界）造不出 ItemStack，图标全空。
+	 * 给候选方块补一份「最小可用」物品组件，让主菜单里也能画出图标。
 	 *
-	 * <p>26.3 的物品组件由 {@code DATA_COMPONENT_INITIALIZERS} 统一绑定，正常是
-	 * {@code ReloadableServerResources} 在世界加载时做的；这里提前做同一件事，世界加载时会再绑一次，幂等。
-	 * 放在后台线程是因为要建上千个组件的映射，别卡住渲染线程。</p>
+	 * <p>26.3 的物品组件由 {@code DATA_COMPONENT_INITIALIZERS} 在<b>世界加载</b>时统一绑定；
+	 * 主菜单里没有世界，那份初始化器又依赖数据包标签（例如 {@code damage_type/is_fire}），
+	 * 直接建会抛 `Missing tag`，所以这里只绑图标真正需要的两项：模型 id 与堆叠上限。
+	 * 已经绑过（游戏内）的一律跳过；世界加载时 vanilla 会用完整组件把这些 holder 重新绑一遍。</p>
 	 */
-	private static void bindItemComponents() {
-		try {
-			HolderLookup.Provider provider = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
-			for (DataComponentInitializers.PendingComponents<?> pending
-				: BuiltInRegistries.DATA_COMPONENT_INITIALIZERS.build(provider)) {
-				pending.apply();
+	static void prepareIconComponents() {
+		for (Block block : all()) {
+			Item item = block.asItem();
+			if (item == Items.AIR) {
+				continue;
 			}
-		} catch (Throwable t) {
-			PortableTerminalMod.LOGGER.warn("Could not bind item components early; block icons will stay hidden", t);
+			Holder.Reference<Item> holder = item.builtInRegistryHolder();
+			if (holder.areComponentsBound()) {
+				continue;
+			}
+			try {
+				holder.bindComponents(DataComponentMap.builder()
+					.set(DataComponents.ITEM_MODEL, BuiltInRegistries.ITEM.getKey(item))
+					.set(DataComponents.MAX_STACK_SIZE, 64)
+					.build());
+			} catch (Throwable t) {
+				PortableTerminalMod.LOGGER.debug("Could not prepare icon components for {}", block, t);
+			}
 		}
 	}
 

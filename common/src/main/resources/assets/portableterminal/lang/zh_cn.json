@@ -82,5 +82,6 @@
   "gui.portableterminal.blocklist.sort.name": "排序：名称",
   "gui.portableterminal.blocklist.sort.id": "排序：ID",
   "gui.portableterminal.blocklist.view.list": "显示：列表",
-  "gui.portableterminal.blocklist.view.grid": "显示：图标"
+  "gui.portableterminal.blocklist.view.grid": "显示：图标",
+  "gui.portableterminal.blocklist.slow_hint": "本界面加载时间可能较长，属于正常现象。"
 }

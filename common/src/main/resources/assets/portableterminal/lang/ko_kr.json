@@ -82,5 +82,6 @@
   "gui.portableterminal.blocklist.sort.name": "정렬: 이름",
   "gui.portableterminal.blocklist.sort.id": "정렬: ID",
   "gui.portableterminal.blocklist.view.list": "보기: 목록",
-  "gui.portableterminal.blocklist.view.grid": "보기: 아이콘"
+  "gui.portableterminal.blocklist.view.grid": "보기: 아이콘",
+  "gui.portableterminal.blocklist.slow_hint": "이 화면은 로딩이 다소 오래 걸릴 수 있습니다. 정상입니다."
 }

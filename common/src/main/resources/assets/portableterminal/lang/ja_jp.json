@@ -82,5 +82,6 @@
   "gui.portableterminal.blocklist.sort.name": "並び: 名前",
   "gui.portableterminal.blocklist.sort.id": "並び: ID",
   "gui.portableterminal.blocklist.view.list": "表示: リスト",
-  "gui.portableterminal.blocklist.view.grid": "表示: アイコン"
+  "gui.portableterminal.blocklist.view.grid": "表示: アイコン",
+  "gui.portableterminal.blocklist.slow_hint": "この画面の読み込みには時間がかかる場合があります。正常な動作です。"
 }

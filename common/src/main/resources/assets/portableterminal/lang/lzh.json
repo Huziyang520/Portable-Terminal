@@ -82,5 +82,6 @@
   "gui.portableterminal.blocklist.sort.name": "序：名",
   "gui.portableterminal.blocklist.sort.id": "序：識",
   "gui.portableterminal.blocklist.view.list": "示：列表",
-  "gui.portableterminal.blocklist.view.grid": "示：圖"
+  "gui.portableterminal.blocklist.view.grid": "示：圖",
+  "gui.portableterminal.blocklist.slow_hint": "此界面載入稍久，乃常事也。"
 }

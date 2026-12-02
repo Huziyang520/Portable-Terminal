@@ -56,6 +56,7 @@ public final class ContainerBlockListScreen extends ApricityScreen {
 	private static final String KEY_DONE = "gui.portableterminal.blocklist.done";
 	private static final String KEY_SELECT_ALL = "gui.portableterminal.blocklist.select_all";
 	private static final String KEY_SELECT_NONE = "gui.portableterminal.blocklist.select_none";
+	private static final String KEY_SLOW_HINT = "gui.portableterminal.blocklist.slow_hint";
 	private static final String[] SORT_KEYS = {
 		"gui.portableterminal.blocklist.sort.creative",
 		"gui.portableterminal.blocklist.sort.name",
@@ -146,6 +147,7 @@ public final class ContainerBlockListScreen extends ApricityScreen {
 		this.wired = true;
 
 		setText(document.getElementById("pt-title"), tr(KEY_TITLE));
+		setText(document.getElementById("pt-loading"), tr(KEY_SLOW_HINT));
 		setText(document.getElementById("pt-mode-blacklist"), tr(KEY_MODE_BLACKLIST));
 		setText(document.getElementById("pt-mode-whitelist"), tr(KEY_MODE_WHITELIST));
 		setText(document.getElementById("pt-add"), tr(KEY_ADD));
@@ -262,6 +264,8 @@ public final class ContainerBlockListScreen extends ApricityScreen {
 	}
 
 	private List<Entry> buildEntries() {
+		// 主菜单里物品组件还没绑，图标会全是空的；这里先把候选物品的最小组件补上。
+		ContainerBlockCandidates.prepareIconComponents();
 		List<Entry> entries = new ArrayList<>();
 		LinkedHashSet<String> selected = currentIds();
 		// 名单里有、但不在候选集里的 id（原生列表页手填的、只有能力系统没有 Container 的容器）

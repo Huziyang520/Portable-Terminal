@@ -82,5 +82,6 @@
   "gui.portableterminal.blocklist.sort.name": "Tri : nom",
   "gui.portableterminal.blocklist.sort.id": "Tri : ID",
   "gui.portableterminal.blocklist.view.list": "Affichage : liste",
-  "gui.portableterminal.blocklist.view.grid": "Affichage : icônes"
+  "gui.portableterminal.blocklist.view.grid": "Affichage : icônes",
+  "gui.portableterminal.blocklist.slow_hint": "Cet écran peut mettre un peu de temps à se charger. C'est normal."
 }

@@ -82,5 +82,6 @@
   "gui.portableterminal.blocklist.sort.name": "排序：名稱",
   "gui.portableterminal.blocklist.sort.id": "排序：ID",
   "gui.portableterminal.blocklist.view.list": "顯示：列表",
-  "gui.portableterminal.blocklist.view.grid": "顯示：圖示"
+  "gui.portableterminal.blocklist.view.grid": "顯示：圖示",
+  "gui.portableterminal.blocklist.slow_hint": "本介面載入時間可能較長，屬於正常現象。"
 }

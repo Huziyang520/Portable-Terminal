@@ -82,5 +82,6 @@
   "gui.portableterminal.blocklist.sort.name": "Ordem: nome",
   "gui.portableterminal.blocklist.sort.id": "Ordem: ID",
   "gui.portableterminal.blocklist.view.list": "Exibição: lista",
-  "gui.portableterminal.blocklist.view.grid": "Exibição: ícones"
+  "gui.portableterminal.blocklist.view.grid": "Exibição: ícones",
+  "gui.portableterminal.blocklist.slow_hint": "Esta tela pode demorar um pouco para carregar. É normal."
 }
