@@ -116,7 +116,7 @@ processResources {
             'mc_range_label', 'fabric_version', 'fabric_loader_version', 'mod_name', 'mod_author',
             'mod_id', 'license', 'description', 'credits', 'java_version',
             'neoforge_version', 'neoforge_version_range', 'neoforge_loader_version_range',
-            'forge_version', 'forge_loader_version_range'
+            'forge_version', 'forge_loader_version_range', 'apricityui_version'
     ]
     var expandProps = [:]
     expandKeys.each { key ->

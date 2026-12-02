@@ -843,8 +843,8 @@ public class PortableTerminalScreen extends AbstractContainerScreen<PortableTerm
 			return;
 		}
 
-		Identifier itemId = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(shown.getItem());
-		ClientSender.sendToServer(new TerminalSlotClickPacket(itemId, wireButton(button), hasShift));
+		// 只带模板（数量交给服务端按它自己的聚合列表算）：同 id 不同组件的物品要靠组件区分。
+		ClientSender.sendToServer(new TerminalSlotClickPacket(shown.copyWithCount(1), wireButton(button), hasShift));
 	}
 
 	/** 拖拽经过的新槽位触发一次点击动作；同一格只触发一次。 */

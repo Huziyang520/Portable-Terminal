@@ -1,0 +1,232 @@
+<!doctype html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="aui-viewport" content="mode=browser">
+    <meta name="aui-mouse-events" content="intercept">
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(6, 8, 11, 0.55);
+            color: #e6e9ee;
+            font-size: 15px;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #pt-app {
+            width: 900px;
+            max-width: 94%;
+            height: 88%;
+            max-height: 660px;
+            display: flex;
+            flex-direction: column;
+            background: #262a31;
+            border: 2px solid #4c535d;
+            border-radius: 4px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+        }
+
+        #pt-head {
+            display: flex;
+            align-items: center;
+            padding: 10px 14px;
+            border-bottom: 1px solid #3c424b;
+        }
+
+        #pt-title {
+            flex: 1;
+            font-size: 17px;
+            color: #f2f4f7;
+        }
+
+        .mode-button {
+            padding: 4px 14px;
+            margin-left: 6px;
+            border: 1px solid #4c535d;
+            border-radius: 3px;
+            background: #2f343c;
+            color: #b9c0ca;
+            cursor: pointer;
+        }
+
+        .mode-button.active {
+            background: #3c6f52;
+            border-color: #5c9a72;
+            color: #f4fff8;
+        }
+
+        #pt-hint {
+            padding: 7px 14px;
+            color: #9aa3ae;
+            font-size: 13px;
+            border-bottom: 1px solid #3c424b;
+            background: #22262c;
+        }
+
+        #pt-bar {
+            display: flex;
+            align-items: center;
+            padding: 9px 14px;
+            gap: 10px;
+        }
+
+        #pt-search {
+            flex: 1;
+            height: 26px;
+            padding: 3px 8px;
+            background: #1b1f24;
+            border: 1px solid #4c535d;
+            border-radius: 3px;
+            color: #eef1f5;
+        }
+
+        #pt-count {
+            width: 130px;
+            text-align: right;
+            color: #8fbfa4;
+            font-size: 13px;
+        }
+
+        #pt-list {
+            flex: 1;
+            margin: 0 14px;
+            padding: 4px;
+            background: #1e2227;
+            border: 1px solid #3c424b;
+            border-radius: 3px;
+            overflow: scroll;
+        }
+
+        .pt-row {
+            display: flex;
+            align-items: center;
+            height: 22px;
+            padding: 0 6px;
+            border-radius: 2px;
+            cursor: pointer;
+        }
+
+        .pt-row:hover { background: #2c323a; }
+
+        .pt-row.on { background: #2f4a3b; }
+
+        .pt-row item {
+            width: 16px;
+            height: 16px;
+            margin-right: 7px;
+        }
+
+        .pt-row .pt-noicon {
+            width: 16px;
+            height: 16px;
+            margin-right: 7px;
+        }
+
+        .pt-row .pt-name {
+            flex: 1;
+            color: #dfe4ea;
+        }
+
+        .pt-row .pt-id {
+            width: 300px;
+            color: #78828e;
+            font-size: 12px;
+            text-align: right;
+        }
+
+        .pt-row .pt-tick {
+            width: 20px;
+            text-align: center;
+            color: transparent;
+        }
+
+        .pt-row.on .pt-tick { color: #6ecf95; }
+
+        .pt-row.on .pt-name { color: #f2fff7; }
+
+        #pt-empty {
+            padding: 18px;
+            text-align: center;
+            color: #78828e;
+        }
+
+        #pt-foot {
+            display: flex;
+            align-items: center;
+            padding: 9px 14px;
+            gap: 8px;
+            border-top: 1px solid #3c424b;
+        }
+
+        #pt-manual {
+            width: 300px;
+            height: 26px;
+            padding: 3px 8px;
+            background: #1b1f24;
+            border: 1px solid #4c535d;
+            border-radius: 3px;
+            color: #eef1f5;
+        }
+
+        .pt-button {
+            height: 26px;
+            padding: 3px 14px;
+            background: #2f343c;
+            border: 1px solid #4c535d;
+            border-radius: 3px;
+            color: #dfe4ea;
+            cursor: pointer;
+        }
+
+        .pt-button:hover { background: #3a4048; }
+
+        .pt-button.primary {
+            background: #3c6f52;
+            border-color: #5c9a72;
+            color: #f4fff8;
+        }
+
+        .pt-button.primary:hover { background: #46825f; }
+
+        #pt-spacer { flex: 1; }
+
+        #pt-note {
+            padding: 0 14px 8px 14px;
+            color: #d0a35c;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div id="pt-app">
+        <div id="pt-head">
+            <div id="pt-title">Portable Terminal</div>
+            <div id="pt-mode-blacklist" class="mode-button active">Blacklist</div>
+            <div id="pt-mode-whitelist" class="mode-button">Whitelist</div>
+        </div>
+        <div id="pt-hint"></div>
+        <div id="pt-bar">
+            <input id="pt-search" placeholder="Search">
+            <div id="pt-count"></div>
+        </div>
+        <div id="pt-list"></div>
+        <div id="pt-note"></div>
+        <div id="pt-foot">
+            <input id="pt-manual" placeholder="namespace:block_id">
+            <div id="pt-add" class="pt-button">Add</div>
+            <div id="pt-spacer"></div>
+            <div id="pt-done" class="pt-button primary">Done</div>
+        </div>
+    </div>
+</body>
+</html>

@@ -3,8 +3,7 @@
 // distributed under the MIT License. See LICENSE.toms-simple-storage for details.
 package com.portableterminal.network;
 
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
@@ -16,18 +15,26 @@ import net.minecraft.world.item.ItemStack;
 import com.portableterminal.PortableTerminalMod;
 import com.portableterminal.menu.PortableTerminalMenu;
 
-public record TerminalSlotClickPacket(Identifier itemId, int button, boolean shift) implements CustomPacketPayload {
+/**
+ * 终端物品格的一次点击。
+ *
+ * <p>带的是**整份模板栈**而不只是物品 id：同一 id 但组件不同的物品（附魔书、带损伤的工具、
+ * 自定义名的物品）在聚合列表里是分开的几行，只按 id 找会落到第一行上，点哪本都拿到同一本。</p>
+ *
+ * <p>空栈表示「把光标上的物品存入容器」，见 {@link #deposit()}。</p>
+ */
+public record TerminalSlotClickPacket(ItemStack template, int button, boolean shift) implements CustomPacketPayload {
 	public static final CustomPacketPayload.Type<TerminalSlotClickPacket> TYPE =
 		new CustomPacketPayload.Type<>(Identifier.tryBuild(PortableTerminalMod.MOD_ID, "terminal_slot_click"));
 
-	public static final StreamCodec<FriendlyByteBuf, TerminalSlotClickPacket> CODEC = StreamCodec.of(
+	public static final StreamCodec<RegistryFriendlyByteBuf, TerminalSlotClickPacket> CODEC = StreamCodec.of(
 		(buf, val) -> {
-			buf.writeIdentifier(val.itemId);
-			buf.writeByte(val.button);
-			buf.writeBoolean(val.shift);
+			ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, val.template());
+			buf.writeByte(val.button());
+			buf.writeBoolean(val.shift());
 		},
 		buf -> new TerminalSlotClickPacket(
-			buf.readIdentifier(),
+			ItemStack.OPTIONAL_STREAM_CODEC.decode(buf),
 			buf.readByte(),
 			buf.readBoolean()
 		)
@@ -38,14 +45,12 @@ public record TerminalSlotClickPacket(Identifier itemId, int button, boolean shi
 		return TYPE;
 	}
 
-	private static final Identifier DEPOSIT_MARKER = Identifier.tryBuild("portableterminal", "deposit");
-
 	public static TerminalSlotClickPacket deposit() {
-		return new TerminalSlotClickPacket(DEPOSIT_MARKER, 0, false);
+		return new TerminalSlotClickPacket(ItemStack.EMPTY, 0, false);
 	}
 
 	public boolean isDeposit() {
-		return DEPOSIT_MARKER.equals(this.itemId);
+		return this.template.isEmpty();
 	}
 
 	public static void handleServer(ServerPlayer player, TerminalSlotClickPacket packet) {
@@ -63,10 +68,10 @@ public record TerminalSlotClickPacket(Identifier itemId, int button, boolean shi
 			return;
 		}
 
+		// 按组件精确匹配；匹配不到就什么也不做，绝不退回「同 id 的第一个」。
 		ItemStack template = null;
 		for (ItemStack stack : psm.getAggregatedItems()) {
-			Identifier stackId = BuiltInRegistries.ITEM.getKey(stack.getItem());
-			if (stackId != null && stackId.equals(packet.itemId())) {
+			if (ItemStack.isSameItemSameComponents(stack, packet.template())) {
 				template = stack;
 				break;
 			}

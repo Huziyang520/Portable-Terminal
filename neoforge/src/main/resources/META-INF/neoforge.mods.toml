@@ -23,3 +23,11 @@ type="required"
 versionRange="${minecraft_version_range}"
 ordering="NONE"
 side="BOTH"
+
+# 晴雪UI（ApricityUI）：只有配置屏里的「容器方块」可视化入口用它，没装也不影响其它功能。
+[[dependencies.${mod_id}]]
+modId="apricityui"
+type="optional"
+versionRange="[1.3.0,)"
+ordering="AFTER"
+side="CLIENT"

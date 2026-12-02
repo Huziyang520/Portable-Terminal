@@ -1424,7 +1424,7 @@ public class PortableTerminalMenu extends AbstractCraftingMenu {
 					BlockEntity be = entry.getValue();
 					if (accessAt(be) == null) continue;
 					String blockId = BuiltInRegistries.BLOCK.getKey(be.getBlockState().getBlock()).toString();
-					if (ModConfig.blacklist().contains(blockId)) continue;
+					if (!ModConfig.isBlockAllowed(blockId)) continue;
 					positions.add(pos.immutable());
 				}
 			}

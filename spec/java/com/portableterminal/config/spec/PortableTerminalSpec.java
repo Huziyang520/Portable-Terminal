@@ -1,5 +1,6 @@
 package com.portableterminal.config.spec;
 
+import com.portableterminal.config.BlockListMode;
 import com.portableterminal.config.ConfigSchema;
 import com.portableterminal.config.InsertOrder;
 import com.portableterminal.config.ModConfig;
@@ -22,6 +23,8 @@ public final class PortableTerminalSpec {
 	public static final ModConfigSpec.BooleanValue SHOW_RECIPE_BOOK;
 	public static final ModConfigSpec.IntValue SCAN_RADIUS;
 	public static final ModConfigSpec.ConfigValue<List<? extends String>> BLACKLIST;
+	public static final ModConfigSpec.EnumValue<BlockListMode> LIST_MODE;
+	public static final ModConfigSpec.ConfigValue<List<? extends String>> WHITELIST;
 	public static final ModConfigSpec.EnumValue<InsertOrder> INSERT_ORDER;
 
 	static {
@@ -56,6 +59,17 @@ public final class PortableTerminalSpec {
 			// allowEmpty + 新元素工厂：原生配置屏幕的列表页据此给出「新建元素」按钮。
 			.defineListAllowEmpty(ConfigSchema.KEY_BLACKLIST, List.of(), () -> "", IS_STRING);
 
+		LIST_MODE = builder
+			.comment("Which list decides what the terminal may scan.",
+				"BLACKLIST = everything except the ignored blocks, WHITELIST = only the allowed blocks.")
+			.translation(ConfigSchema.translationKey(ConfigSchema.KEY_LIST_MODE))
+			.defineEnum(ConfigSchema.KEY_LIST_MODE, BlockListMode.BLACKLIST);
+
+		WHITELIST = builder
+			.comment("Block ids the terminal scans in whitelist mode, for example minecraft:chest.")
+			.translation(ConfigSchema.translationKey(ConfigSchema.KEY_WHITELIST))
+			.defineListAllowEmpty(ConfigSchema.KEY_WHITELIST, List.of(), () -> "", IS_STRING);
+
 		INSERT_ORDER = builder
 			.comment("Which container gets items first when inserting.",
 				"NEAREST = closest first, FARTHEST = farthest first, COORDINATES = by block position.")
@@ -74,7 +88,8 @@ public final class PortableTerminalSpec {
 		if (!SPEC.isLoaded()) {
 			return;
 		}
-		ModConfig.applyAll(MASTER_SWITCH.get(), SCAN_RADIUS.get(), List.copyOf(BLACKLIST.get()), INSERT_ORDER.get().name(),
-			CRAFTING.get(), SHOW_RECIPE_BOOK.get());
+		ModConfig.applyAll(MASTER_SWITCH.get(), SCAN_RADIUS.get(), List.copyOf(BLACKLIST.get()),
+			LIST_MODE.get() == BlockListMode.WHITELIST, List.copyOf(WHITELIST.get()),
+			INSERT_ORDER.get().name(), CRAFTING.get(), SHOW_RECIPE_BOOK.get());
 	}
 }
