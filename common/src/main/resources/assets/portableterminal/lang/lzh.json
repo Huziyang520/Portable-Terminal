@@ -61,9 +61,9 @@
   "config.portableterminal.list_mode.whitelist": "白名",
   "config.portableterminal.whitelist": "白名方塊",
   "config.portableterminal.whitelist.tooltip": "白名之時，終端唯尋此列之方塊，如 minecraft:chest",
-  "config.portableterminal.open_block_list": "容器方塊",
-  "config.portableterminal.open_block_list.tooltip": "擇終端所尋之容器方塊，可搜",
-  "gui.portableterminal.blocklist.title": "容器方塊",
+  "config.portableterminal.open_block_list": "編輯名錄",
+  "config.portableterminal.open_block_list.tooltip": "編輯黑白名錄之容器方塊（需晴雪UI）",
+  "gui.portableterminal.blocklist.title": "編輯名錄",
   "gui.portableterminal.blocklist.hint.blacklist": "黑名：所勾之方塊不尋。",
   "gui.portableterminal.blocklist.hint.whitelist": "白名：唯尋所勾之方塊；一無所勾則不尋。",
   "gui.portableterminal.blocklist.search": "搜方塊",
@@ -73,5 +73,7 @@
   "gui.portableterminal.blocklist.unknown": "未知方塊：%s",
   "gui.portableterminal.blocklist.manual": "命名:方塊ID",
   "gui.portableterminal.blocklist.add": "添",
-  "gui.portableterminal.blocklist.done": "畢"
+  "gui.portableterminal.blocklist.done": "畢",
+  "gui.portableterminal.blocklist.missing_ui.title": "名錄不可開",
+  "gui.portableterminal.blocklist.missing_ui": "未裝晴雪UI（AUI），或所遊之版無晴雪UI"
 }

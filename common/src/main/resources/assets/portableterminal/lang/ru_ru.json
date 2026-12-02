@@ -61,9 +61,9 @@
   "config.portableterminal.list_mode.whitelist": "Белый список",
   "config.portableterminal.whitelist": "Разрешённые блоки",
   "config.portableterminal.whitelist.tooltip": "ID блоков, которые терминал сканирует в режиме белого списка, например minecraft:chest",
-  "config.portableterminal.open_block_list": "Блоки-контейнеры",
-  "config.portableterminal.open_block_list.tooltip": "Выбор блоков для сканирования с поиском",
-  "gui.portableterminal.blocklist.title": "Блоки-контейнеры",
+  "config.portableterminal.open_block_list": "Изменить списки",
+  "config.portableterminal.open_block_list.tooltip": "Изменить блоки-контейнеры в чёрном и белом списках (требуется ApricityUI)",
+  "gui.portableterminal.blocklist.title": "Изменить списки",
   "gui.portableterminal.blocklist.hint.blacklist": "Чёрный список: отмеченные блоки пропускаются.",
   "gui.portableterminal.blocklist.hint.whitelist": "Белый список: сканируются только отмеченные блоки. Если ничего не отмечено — контейнеров нет.",
   "gui.portableterminal.blocklist.search": "Поиск блоков",
@@ -73,5 +73,7 @@
   "gui.portableterminal.blocklist.unknown": "Неизвестный блок: %s",
   "gui.portableterminal.blocklist.manual": "namespace:block_id",
   "gui.portableterminal.blocklist.add": "Добавить",
-  "gui.portableterminal.blocklist.done": "Готово"
+  "gui.portableterminal.blocklist.done": "Готово",
+  "gui.portableterminal.blocklist.missing_ui.title": "Не удалось открыть редактор списков",
+  "gui.portableterminal.blocklist.missing_ui": "ApricityUI не установлен или отсутствует в вашей версии."
 }

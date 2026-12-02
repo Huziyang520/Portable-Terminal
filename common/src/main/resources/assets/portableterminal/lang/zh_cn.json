@@ -61,9 +61,9 @@
   "config.portableterminal.list_mode.whitelist": "白名单",
   "config.portableterminal.whitelist": "白名单方块",
   "config.portableterminal.whitelist.tooltip": "白名单模式下终端只扫描这些方块，例如 minecraft:chest",
-  "config.portableterminal.open_block_list": "容器方块",
-  "config.portableterminal.open_block_list.tooltip": "可视化选择终端可扫描的容器方块，支持搜索",
-  "gui.portableterminal.blocklist.title": "容器方块",
+  "config.portableterminal.open_block_list": "编辑列表",
+  "config.portableterminal.open_block_list.tooltip": "编辑黑名单 / 白名单里的容器方块（需要晴雪UI）",
+  "gui.portableterminal.blocklist.title": "编辑列表",
   "gui.portableterminal.blocklist.hint.blacklist": "黑名单模式：勾选的方块不会被扫描。",
   "gui.portableterminal.blocklist.hint.whitelist": "白名单模式：只扫描勾选的方块；一个都不勾时不扫描任何容器。",
   "gui.portableterminal.blocklist.search": "搜索方块",
@@ -73,5 +73,7 @@
   "gui.portableterminal.blocklist.unknown": "未知方块：%s",
   "gui.portableterminal.blocklist.manual": "命名空间:方块ID",
   "gui.portableterminal.blocklist.add": "添加",
-  "gui.portableterminal.blocklist.done": "完成"
+  "gui.portableterminal.blocklist.done": "完成",
+  "gui.portableterminal.blocklist.missing_ui.title": "无法打开编辑列表",
+  "gui.portableterminal.blocklist.missing_ui": "未安装晴雪UI（AUI）或你当前游玩的版本没有晴雪UI"
 }

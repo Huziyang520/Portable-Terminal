@@ -61,9 +61,9 @@
   "config.portableterminal.list_mode.whitelist": "ホワイトリスト",
   "config.portableterminal.whitelist": "許可するブロック",
   "config.portableterminal.whitelist.tooltip": "ホワイトリストモードでスキャンするブロックID（例: minecraft:chest）",
-  "config.portableterminal.open_block_list": "コンテナブロック",
-  "config.portableterminal.open_block_list.tooltip": "スキャン対象のコンテナブロックを検索して選択",
-  "gui.portableterminal.blocklist.title": "コンテナブロック",
+  "config.portableterminal.open_block_list": "リストを編集",
+  "config.portableterminal.open_block_list.tooltip": "ブラックリストとホワイトリストのコンテナブロックを編集（ApricityUI が必要）",
+  "gui.portableterminal.blocklist.title": "リストを編集",
   "gui.portableterminal.blocklist.hint.blacklist": "ブラックリストモード: チェックしたブロックはスキャンされません。",
   "gui.portableterminal.blocklist.hint.whitelist": "ホワイトリストモード: チェックしたブロックだけをスキャンします。未選択ならコンテナはありません。",
   "gui.portableterminal.blocklist.search": "ブロックを検索",
@@ -73,5 +73,7 @@
   "gui.portableterminal.blocklist.unknown": "不明なブロック: %s",
   "gui.portableterminal.blocklist.manual": "namespace:block_id",
   "gui.portableterminal.blocklist.add": "追加",
-  "gui.portableterminal.blocklist.done": "完了"
+  "gui.portableterminal.blocklist.done": "完了",
+  "gui.portableterminal.blocklist.missing_ui.title": "リストエディタを開けません",
+  "gui.portableterminal.blocklist.missing_ui": "ApricityUI がインストールされていないか、お使いのバージョンには含まれていません。"
 }

@@ -61,9 +61,9 @@
   "config.portableterminal.list_mode.whitelist": "Whitelist",
   "config.portableterminal.whitelist": "Allowed blocks",
   "config.portableterminal.whitelist.tooltip": "Block IDs the terminal scans in whitelist mode, e.g. minecraft:chest",
-  "config.portableterminal.open_block_list": "Container blocks",
-  "config.portableterminal.open_block_list.tooltip": "Pick the blocks the terminal may scan, with search",
-  "gui.portableterminal.blocklist.title": "Container blocks",
+  "config.portableterminal.open_block_list": "Edit lists",
+  "config.portableterminal.open_block_list.tooltip": "Edit the container blocks in the blacklist and the whitelist (requires ApricityUI)",
+  "gui.portableterminal.blocklist.title": "Edit lists",
   "gui.portableterminal.blocklist.hint.blacklist": "Blacklist mode: ticked blocks are skipped.",
   "gui.portableterminal.blocklist.hint.whitelist": "Whitelist mode: only ticked blocks are scanned. Nothing ticked means no containers at all.",
   "gui.portableterminal.blocklist.search": "Search blocks",
@@ -73,5 +73,7 @@
   "gui.portableterminal.blocklist.unknown": "Unknown block: %s",
   "gui.portableterminal.blocklist.manual": "namespace:block_id",
   "gui.portableterminal.blocklist.add": "Add",
-  "gui.portableterminal.blocklist.done": "Done"
+  "gui.portableterminal.blocklist.done": "Done",
+  "gui.portableterminal.blocklist.missing_ui.title": "Cannot open the list editor",
+  "gui.portableterminal.blocklist.missing_ui": "ApricityUI is not installed, or the version you are playing does not include it."
 }

@@ -61,9 +61,9 @@
   "config.portableterminal.list_mode.whitelist": "Weiße Liste",
   "config.portableterminal.whitelist": "Erlaubte Blöcke",
   "config.portableterminal.whitelist.tooltip": "Block-IDs, die das Terminal im Weißliste-Modus durchsucht, z. B. minecraft:chest",
-  "config.portableterminal.open_block_list": "Container-Blöcke",
-  "config.portableterminal.open_block_list.tooltip": "Container-Blöcke zum Durchsuchen auswählen, mit Suche",
-  "gui.portableterminal.blocklist.title": "Container-Blöcke",
+  "config.portableterminal.open_block_list": "Listen bearbeiten",
+  "config.portableterminal.open_block_list.tooltip": "Container-Blöcke in der schwarzen und weißen Liste bearbeiten (benötigt ApricityUI)",
+  "gui.portableterminal.blocklist.title": "Listen bearbeiten",
   "gui.portableterminal.blocklist.hint.blacklist": "Schwarze Liste: markierte Blöcke werden übersprungen.",
   "gui.portableterminal.blocklist.hint.whitelist": "Weiße Liste: nur markierte Blöcke werden durchsucht. Nichts markiert bedeutet keine Container.",
   "gui.portableterminal.blocklist.search": "Blöcke suchen",
@@ -73,5 +73,7 @@
   "gui.portableterminal.blocklist.unknown": "Unbekannter Block: %s",
   "gui.portableterminal.blocklist.manual": "namespace:block_id",
   "gui.portableterminal.blocklist.add": "Hinzufügen",
-  "gui.portableterminal.blocklist.done": "Fertig"
+  "gui.portableterminal.blocklist.done": "Fertig",
+  "gui.portableterminal.blocklist.missing_ui.title": "Listeneditor nicht verfügbar",
+  "gui.portableterminal.blocklist.missing_ui": "ApricityUI ist nicht installiert oder in deiner Version nicht enthalten."
 }

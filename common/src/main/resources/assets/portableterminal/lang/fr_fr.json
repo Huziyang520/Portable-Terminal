@@ -61,9 +61,9 @@
   "config.portableterminal.list_mode.whitelist": "Liste blanche",
   "config.portableterminal.whitelist": "Blocs autorisés",
   "config.portableterminal.whitelist.tooltip": "IDs de blocs que le terminal scanne en mode liste blanche, par ex. minecraft:chest",
-  "config.portableterminal.open_block_list": "Blocs conteneurs",
-  "config.portableterminal.open_block_list.tooltip": "Choisir les blocs que le terminal peut scanner, avec recherche",
-  "gui.portableterminal.blocklist.title": "Blocs conteneurs",
+  "config.portableterminal.open_block_list": "Modifier les listes",
+  "config.portableterminal.open_block_list.tooltip": "Modifier les blocs conteneurs des listes noire et blanche (nécessite ApricityUI)",
+  "gui.portableterminal.blocklist.title": "Modifier les listes",
   "gui.portableterminal.blocklist.hint.blacklist": "Liste noire : les blocs cochés sont ignorés.",
   "gui.portableterminal.blocklist.hint.whitelist": "Liste blanche : seuls les blocs cochés sont scannés. Aucun coché = aucun conteneur.",
   "gui.portableterminal.blocklist.search": "Rechercher des blocs",
@@ -73,5 +73,7 @@
   "gui.portableterminal.blocklist.unknown": "Bloc inconnu : %s",
   "gui.portableterminal.blocklist.manual": "namespace:block_id",
   "gui.portableterminal.blocklist.add": "Ajouter",
-  "gui.portableterminal.blocklist.done": "Terminé"
+  "gui.portableterminal.blocklist.done": "Terminé",
+  "gui.portableterminal.blocklist.missing_ui.title": "Impossible d'ouvrir l'éditeur de listes",
+  "gui.portableterminal.blocklist.missing_ui": "ApricityUI n'est pas installé ou n'est pas inclus dans votre version."
 }

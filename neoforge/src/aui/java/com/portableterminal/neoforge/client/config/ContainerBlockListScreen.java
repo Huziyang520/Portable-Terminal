@@ -357,7 +357,15 @@ public final class ContainerBlockListScreen extends ApricityScreen {
 			return null;
 		}
 		Item item = block.asItem();
-		return item == Items.AIR ? null : BuiltInRegistries.ITEM.getKey(item).toString();
+		if (item == Items.AIR) {
+			return null;
+		}
+		// 主菜单里还没加载过任何世界时物品组件尚未绑定，构造 ItemStack 会直接 NPE；
+		// 晴雪UI 的 <item> 元素会在 tick 里解析文本并构造 ItemStack，所以这种状态下不给图标。
+		if (!item.builtInRegistryHolder().areComponentsBound()) {
+			return null;
+		}
+		return BuiltInRegistries.ITEM.getKey(item).toString();
 	}
 
 	private static void bindClick(Document document, String elementId, Runnable action) {

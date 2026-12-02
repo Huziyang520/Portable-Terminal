@@ -1,12 +1,14 @@
 package com.portableterminal.neoforge.client.config;
 
+import com.portableterminal.PortableTerminalMod;
 import net.minecraft.client.gui.screens.Screen;
 import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 
 /**
- * 配置屏的接线点：把原生分区屏换成带入口按钮的子类。
+ * 配置屏的接线点：把原生分区屏换成带「编辑列表」入口的子类。
  *
  * <p>整个类只在带晴雪UI联动的构建里参与编译；其它区间由
  * {@code PortableTerminalNeoForge} 反射探测失败后退回原生配置屏。</p>
@@ -26,7 +28,21 @@ public final class BlockListConfigScreens {
 				new BlockListSectionScreen(screen, type, modConfig, title)));
 	}
 
+	/**
+	 * 打开编辑页；晴雪UI 缺失时返回 {@code null}，由调用方给出提示。
+	 *
+	 * <p>页面类引用着晴雪UI 的类，缺前置时一碰就是 {@code NoClassDefFoundError}，
+	 * 所以先判 mod 是否加载，再兜住链接期错误。</p>
+	 */
 	public static Screen createBlockList(Screen parent) {
-		return new ContainerBlockListScreen(parent);
+		if (!ModList.get().isLoaded(AUI_MOD_ID)) {
+			return null;
+		}
+		try {
+			return new ContainerBlockListScreen(parent);
+		} catch (Throwable t) {
+			PortableTerminalMod.LOGGER.warn("Could not open the block list editor", t);
+			return null;
+		}
 	}
 }

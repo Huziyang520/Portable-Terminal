@@ -61,9 +61,9 @@
   "config.portableterminal.list_mode.whitelist": "화이트리스트",
   "config.portableterminal.whitelist": "허용된 블록",
   "config.portableterminal.whitelist.tooltip": "화이트리스트 모드에서 스캔할 블록 ID (예: minecraft:chest)",
-  "config.portableterminal.open_block_list": "컨테이너 블록",
-  "config.portableterminal.open_block_list.tooltip": "스캔할 컨테이너 블록을 검색해서 선택",
-  "gui.portableterminal.blocklist.title": "컨테이너 블록",
+  "config.portableterminal.open_block_list": "목록 편집",
+  "config.portableterminal.open_block_list.tooltip": "블랙리스트와 화이트리스트의 컨테이너 블록 편집 (ApricityUI 필요)",
+  "gui.portableterminal.blocklist.title": "목록 편집",
   "gui.portableterminal.blocklist.hint.blacklist": "블랙리스트 모드: 체크한 블록은 스캔하지 않습니다.",
   "gui.portableterminal.blocklist.hint.whitelist": "화이트리스트 모드: 체크한 블록만 스캔합니다. 아무것도 없으면 컨테이너가 없습니다.",
   "gui.portableterminal.blocklist.search": "블록 검색",
@@ -73,5 +73,7 @@
   "gui.portableterminal.blocklist.unknown": "알 수 없는 블록: %s",
   "gui.portableterminal.blocklist.manual": "namespace:block_id",
   "gui.portableterminal.blocklist.add": "추가",
-  "gui.portableterminal.blocklist.done": "완료"
+  "gui.portableterminal.blocklist.done": "완료",
+  "gui.portableterminal.blocklist.missing_ui.title": "목록 편집기를 열 수 없습니다",
+  "gui.portableterminal.blocklist.missing_ui": "ApricityUI가 설치되어 있지 않거나 현재 버전에 포함되어 있지 않습니다."
 }
