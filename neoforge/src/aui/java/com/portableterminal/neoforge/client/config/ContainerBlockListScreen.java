@@ -236,7 +236,6 @@ public final class ContainerBlockListScreen extends ApricityScreen {
 			}
 			html.append("<span class=\"pt-name\">").append(escape(entry.name())).append("</span>");
 			html.append("<span class=\"pt-id\">").append(escape(entry.id())).append("</span>");
-			html.append("<span class=\"pt-tick\">\u2713</span>");
 			html.append("</div>");
 		}
 		if (limit == 0) {

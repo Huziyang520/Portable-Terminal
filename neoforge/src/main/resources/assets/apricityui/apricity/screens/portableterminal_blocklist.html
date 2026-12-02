@@ -102,9 +102,9 @@
         .pt-row {
             display: flex;
             align-items: center;
-            gap: 12px;
+            gap: 10px;
             height: 38px;
-            padding: 0 10px;
+            padding: 0 8px;
             border-bottom: 2px solid #262728;
             cursor: pointer;
         }
@@ -124,6 +124,7 @@
         .pt-icon {
             width: 20px;
             height: 20px;
+            pointer-events: none;
         }
 
         .pt-noicon {
@@ -133,26 +134,21 @@
 
         .pt-name {
             flex: 1;
+            min-width: 0;
             font-size: 17px;
             color: #ffffff;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
 
+        /* 右侧 ID 用自然宽度贴住行尾；不给固定宽度，长 id 不会在中间被强行折行。 */
         .pt-id {
-            width: 250px;
-            text-align: right;
+            flex: 0 0 auto;
+            margin-left: auto;
             font-size: 13px;
             color: var(--ink-muted);
-        }
-
-        .pt-tick {
-            width: 24px;
-            text-align: center;
-            font-size: 18px;
-            color: transparent;
-        }
-
-        .pt-row.on .pt-tick {
-            color: #7ed957;
+            white-space: nowrap;
         }
 
         #pt-empty {
@@ -163,10 +159,13 @@
         }
 
         /* 图标（网格）视图：同一批 .pt-row 只换排版，不再重建 DOM。
-           用 auto-fill 的网格轨道把整行宽度铺满，不会像 flex-wrap 那样在右侧留一条空档。 */
+           显式给 auto 行 124px：Grid 的自动行只量内容高度，不会把 .pt-row 的 height 算进轨道，
+           不写这一行时轨道只有内容高、而格子本身 116px，上下相邻行会互相压住。
+           列宽用 auto-fill + 1fr 铺满，右侧不会像 flex-wrap 那样留空档。 */
         #pt-list.grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+            grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+            grid-auto-rows: 124px;
             align-content: start;
             gap: 8px;
             padding: 8px;
@@ -190,24 +189,28 @@
             display: none;
         }
 
-        #pt-list.grid .pt-row .pt-tick {
-            display: none;
-        }
-
+        /* <item> 的渲染节点固定画 16×16，只改 width/height 只会放大布局盒子、图标本身不变。
+           这里让盒子也是 80×80，再用 scale(5) 把 16px 图标放大到 80px：
+           图标在盒子内水平居中，缩放围绕盒子中心，正好铺满。 */
         #pt-list.grid .pt-row .pt-icon {
-            width: 72px;
-            height: 72px;
+            width: 80px;
+            height: 80px;
+            transform: scale(5);
         }
 
         #pt-list.grid .pt-row .pt-noicon {
-            width: 72px;
-            height: 72px;
+            width: 80px;
+            height: 80px;
         }
 
         #pt-list.grid .pt-row .pt-name {
-            flex: 0;
-            font-size: 13px;
+            flex: 0 0 auto;
+            max-width: 100%;
+            font-size: 14px;
             text-align: center;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
 
         #pt-note {
