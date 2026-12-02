@@ -66,7 +66,7 @@
 
         #pt-loading {
             color: var(--ink-muted);
-            font-size: 13px;
+            font-size: 15px;
         }
 
         .pt-bar {
@@ -83,8 +83,8 @@
 
         #pt-app .pt-tool {
             min-height: 40px;
-            padding: 5px 14px 10px;
-            font-size: 14px;
+            padding: 5px 12px 10px;
+            font-size: 13px;
             background: var(--surface-deep);
             white-space: nowrap;
         }
@@ -162,20 +162,22 @@
             font-size: 16px;
         }
 
-        /* 图标（网格）视图：同一批 .pt-row 只换排版，不再重建 DOM。 */
+        /* 图标（网格）视图：同一批 .pt-row 只换排版，不再重建 DOM。
+           用 auto-fill 的网格轨道把整行宽度铺满，不会像 flex-wrap 那样在右侧留一条空档。 */
         #pt-list.grid {
-            display: flex;
-            flex-wrap: wrap;
-            align-content: flex-start;
-            gap: 6px;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+            align-content: start;
+            gap: 8px;
+            padding: 8px;
         }
 
         #pt-list.grid .pt-row {
-            width: 96px;
-            height: 92px;
+            height: 116px;
             flex-direction: column;
             justify-content: center;
-            gap: 4px;
+            gap: 6px;
+            padding: 0;
             overflow: hidden;
             border: 2px solid transparent;
         }
@@ -193,18 +195,18 @@
         }
 
         #pt-list.grid .pt-row .pt-icon {
-            width: 48px;
-            height: 48px;
+            width: 72px;
+            height: 72px;
         }
 
         #pt-list.grid .pt-row .pt-noicon {
-            width: 48px;
-            height: 48px;
+            width: 72px;
+            height: 72px;
         }
 
         #pt-list.grid .pt-row .pt-name {
             flex: 0;
-            font-size: 12px;
+            font-size: 13px;
             text-align: center;
         }
 
