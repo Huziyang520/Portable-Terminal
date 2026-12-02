@@ -12,6 +12,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.component.DataComponentInitializers;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.CreativeModeTab;
@@ -55,6 +58,28 @@ final class ContainerBlockCandidates {
 	/** 预热：在第一次客户端 tick 里跑，把首次打开界面的开销挪到看不见的地方。 */
 	static void warmUp() {
 		build();
+		Thread binder = new Thread(ContainerBlockCandidates::bindItemComponents, "portableterminal-components");
+		binder.setDaemon(true);
+		binder.start();
+	}
+
+	/**
+	 * 提前把物品组件绑上，不然主菜单里（还没加载过任何世界）造不出 ItemStack，图标全空。
+	 *
+	 * <p>26.3 的物品组件由 {@code DATA_COMPONENT_INITIALIZERS} 统一绑定，正常是
+	 * {@code ReloadableServerResources} 在世界加载时做的；这里提前做同一件事，世界加载时会再绑一次，幂等。
+	 * 放在后台线程是因为要建上千个组件的映射，别卡住渲染线程。</p>
+	 */
+	private static void bindItemComponents() {
+		try {
+			HolderLookup.Provider provider = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+			for (DataComponentInitializers.PendingComponents<?> pending
+				: BuiltInRegistries.DATA_COMPONENT_INITIALIZERS.build(provider)) {
+				pending.apply();
+			}
+		} catch (Throwable t) {
+			PortableTerminalMod.LOGGER.warn("Could not bind item components early; block icons will stay hidden", t);
+		}
 	}
 
 	/**

@@ -80,5 +80,7 @@
   "gui.portableterminal.blocklist.select_none": "盡去",
   "gui.portableterminal.blocklist.sort.creative": "序：創造",
   "gui.portableterminal.blocklist.sort.name": "序：名",
-  "gui.portableterminal.blocklist.sort.id": "序：識"
+  "gui.portableterminal.blocklist.sort.id": "序：識",
+  "gui.portableterminal.blocklist.view.list": "示：列表",
+  "gui.portableterminal.blocklist.view.grid": "示：圖"
 }

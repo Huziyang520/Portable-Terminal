@@ -36,6 +36,8 @@ public final class ModConfig {
 	public static volatile String insertOrder = ConfigSchema.DEFAULT_INSERT_ORDER;
 	/** 编辑列表页的排序方式：0 创造模式顺序 / 1 名称 / 2 注册 ID。 */
 	public static volatile int blockListSort = 0;
+	/** 编辑列表页的显示方式：0 列表 / 1 图标网格。 */
+	public static volatile int blockListView = 0;
 
 	private static final List<String> BLACKLIST = new ArrayList<>();
 	private static final List<String> WHITELIST = new ArrayList<>();
@@ -133,6 +135,9 @@ public final class ModConfig {
 			if (obj.has("blockListSort")) {
 				blockListSort = Math.floorMod(obj.get("blockListSort").getAsInt(), 3);
 			}
+			if (obj.has("blockListView")) {
+				blockListView = Math.floorMod(obj.get("blockListView").getAsInt(), 2);
+			}
 		} catch (Exception e) {
 			PortableTerminalMod.LOGGER.error("Failed to read the terminal state file, keeping defaults.", e);
 		}
@@ -145,6 +150,7 @@ public final class ModConfig {
 		obj.addProperty("craftSource", craftSource);
 		obj.addProperty("clearDestination", clearDestination);
 		obj.addProperty("blockListSort", blockListSort);
+		obj.addProperty("blockListView", blockListView);
 		try {
 			Files.writeString(statePath(), GSON.toJson(obj));
 		} catch (IOException e) {

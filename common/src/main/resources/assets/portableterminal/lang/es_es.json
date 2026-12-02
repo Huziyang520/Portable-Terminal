@@ -80,5 +80,7 @@
   "gui.portableterminal.blocklist.select_none": "Quitar selección",
   "gui.portableterminal.blocklist.sort.creative": "Orden: creativo",
   "gui.portableterminal.blocklist.sort.name": "Orden: nombre",
-  "gui.portableterminal.blocklist.sort.id": "Orden: ID"
+  "gui.portableterminal.blocklist.sort.id": "Orden: ID",
+  "gui.portableterminal.blocklist.view.list": "Vista: lista",
+  "gui.portableterminal.blocklist.view.grid": "Vista: iconos"
 }

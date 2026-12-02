@@ -80,5 +80,7 @@
   "gui.portableterminal.blocklist.select_none": "Tout désélectionner",
   "gui.portableterminal.blocklist.sort.creative": "Tri : créatif",
   "gui.portableterminal.blocklist.sort.name": "Tri : nom",
-  "gui.portableterminal.blocklist.sort.id": "Tri : ID"
+  "gui.portableterminal.blocklist.sort.id": "Tri : ID",
+  "gui.portableterminal.blocklist.view.list": "Affichage : liste",
+  "gui.portableterminal.blocklist.view.grid": "Affichage : icônes"
 }

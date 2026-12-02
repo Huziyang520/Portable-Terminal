@@ -80,5 +80,7 @@
   "gui.portableterminal.blocklist.select_none": "모두 해제",
   "gui.portableterminal.blocklist.sort.creative": "정렬: 크리에이티브",
   "gui.portableterminal.blocklist.sort.name": "정렬: 이름",
-  "gui.portableterminal.blocklist.sort.id": "정렬: ID"
+  "gui.portableterminal.blocklist.sort.id": "정렬: ID",
+  "gui.portableterminal.blocklist.view.list": "보기: 목록",
+  "gui.portableterminal.blocklist.view.grid": "보기: 아이콘"
 }

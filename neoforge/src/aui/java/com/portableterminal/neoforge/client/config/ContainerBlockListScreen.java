@@ -16,10 +16,13 @@ import com.sighs.apricityui.element.Input;
 import com.sighs.apricityui.init.Document;
 import com.sighs.apricityui.init.Element;
 import com.sighs.apricityui.screen.ApricityScreen;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
@@ -58,21 +61,29 @@ public final class ContainerBlockListScreen extends ApricityScreen {
 		"gui.portableterminal.blocklist.sort.name",
 		"gui.portableterminal.blocklist.sort.id"
 	};
+	private static final String[] VIEW_KEYS = {
+		"gui.portableterminal.blocklist.view.list",
+		"gui.portableterminal.blocklist.view.grid"
+	};
 
 	private static final int SORT_CREATIVE = 0;
 	private static final int SORT_NAME = 1;
 	private static final int SORT_ID = 2;
+	private static final int VIEW_LIST = 0;
+	private static final int VIEW_GRID = 1;
 
 	private final Screen parent;
 
 	private boolean wired;
 	private boolean whitelistTab;
 	private int sortMode;
+	private int viewMode;
 	private Element listEl;
 	private Element countEl;
 	private Element hintEl;
 	private Element noteEl;
 	private Element sortEl;
+	private Element viewEl;
 	private Element selectEl;
 	private Input searchEl;
 	private Input manualEl;
@@ -125,11 +136,13 @@ public final class ContainerBlockListScreen extends ApricityScreen {
 		this.hintEl = document.getElementById("pt-hint");
 		this.noteEl = document.getElementById("pt-note");
 		this.sortEl = document.getElementById("pt-sort");
+		this.viewEl = document.getElementById("pt-view");
 		this.selectEl = document.getElementById("pt-select");
 		this.searchEl = document.getElementById("pt-search") instanceof Input input ? input : null;
 		this.manualEl = document.getElementById("pt-manual") instanceof Input input ? input : null;
 		this.whitelistTab = specLoaded() && PortableTerminalSpec.LIST_MODE.get() == BlockListMode.WHITELIST;
 		this.sortMode = Math.floorMod(ModConfig.blockListSort, SORT_KEYS.length);
+		this.viewMode = Math.floorMod(ModConfig.blockListView, VIEW_KEYS.length);
 		this.wired = true;
 
 		setText(document.getElementById("pt-title"), tr(KEY_TITLE));
@@ -148,6 +161,7 @@ public final class ContainerBlockListScreen extends ApricityScreen {
 		bindClick(document, "pt-mode-blacklist", () -> switchTab(false));
 		bindClick(document, "pt-mode-whitelist", () -> switchTab(true));
 		bindClick(document, "pt-sort", this::cycleSort);
+		bindClick(document, "pt-view", this::toggleView);
 		bindClick(document, "pt-select", this::toggleSelectAll);
 		bindClick(document, "pt-add", this::addManual);
 		bindClick(document, "pt-done", this::onClose);
@@ -173,9 +187,15 @@ public final class ContainerBlockListScreen extends ApricityScreen {
 		updateModeButtons();
 		setText(this.hintEl, tr(this.whitelistTab ? KEY_HINT_WHITELIST : KEY_HINT_BLACKLIST));
 		setText(this.sortEl, tr(SORT_KEYS[this.sortMode]));
+		setText(this.viewEl, tr(VIEW_KEYS[this.viewMode]));
+		applyViewMode();
 		renderRows();
 		applyFilter();
 		updateCount();
+	}
+
+	private void applyViewMode() {
+		this.listEl.getClassList().toggle("grid", this.viewMode == VIEW_GRID);
 	}
 
 	private void updateModeButtons() {
@@ -341,6 +361,13 @@ public final class ContainerBlockListScreen extends ApricityScreen {
 		refresh();
 	}
 
+	private void toggleView() {
+		this.viewMode = (this.viewMode + 1) % VIEW_KEYS.length;
+		ModConfig.blockListView = this.viewMode;
+		ModConfig.saveState();
+		refresh();
+	}
+
 	/** 一键全选 / 全不选：只作用于当前搜索可见的行。 */
 	private void toggleSelectAll() {
 		LinkedHashSet<String> selected = currentIds();
@@ -369,6 +396,7 @@ public final class ContainerBlockListScreen extends ApricityScreen {
 	}
 
 	private void toggle(String blockId) {
+		playClickSound();
 		LinkedHashSet<String> selected = currentIds();
 		if (!selected.remove(blockId)) {
 			selected.add(blockId);
@@ -479,7 +507,17 @@ public final class ContainerBlockListScreen extends ApricityScreen {
 	private static void bindClick(Document document, String elementId, Runnable action) {
 		Element element = document.getElementById(elementId);
 		if (element != null) {
-			element.addEventListener("click", event -> action.run());
+			element.addEventListener("click", event -> {
+				playClickSound();
+				action.run();
+			});
+		}
+	}
+
+	private static void playClickSound() {
+		Minecraft minecraft = Minecraft.getInstance();
+		if (minecraft != null) {
+			minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
 		}
 	}
 

@@ -80,5 +80,7 @@
   "gui.portableterminal.blocklist.select_none": "Снять выбор",
   "gui.portableterminal.blocklist.sort.creative": "Сортировка: творческая",
   "gui.portableterminal.blocklist.sort.name": "Сортировка: имя",
-  "gui.portableterminal.blocklist.sort.id": "Сортировка: ID"
+  "gui.portableterminal.blocklist.sort.id": "Сортировка: ID",
+  "gui.portableterminal.blocklist.view.list": "Вид: список",
+  "gui.portableterminal.blocklist.view.grid": "Вид: значки"
 }

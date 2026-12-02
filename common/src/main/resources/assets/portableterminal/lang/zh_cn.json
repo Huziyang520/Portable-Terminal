@@ -80,5 +80,7 @@
   "gui.portableterminal.blocklist.select_none": "全不选",
   "gui.portableterminal.blocklist.sort.creative": "排序：创造模式",
   "gui.portableterminal.blocklist.sort.name": "排序：名称",
-  "gui.portableterminal.blocklist.sort.id": "排序：ID"
+  "gui.portableterminal.blocklist.sort.id": "排序：ID",
+  "gui.portableterminal.blocklist.view.list": "显示：列表",
+  "gui.portableterminal.blocklist.view.grid": "显示：图标"
 }
