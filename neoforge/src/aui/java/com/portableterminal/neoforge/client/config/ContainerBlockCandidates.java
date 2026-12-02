@@ -64,6 +64,12 @@ final class ContainerBlockCandidates {
 	static void warmUp() {
 		build();
 		prepareIconComponents();
+		Minecraft minecraft = Minecraft.getInstance();
+		if (minecraft != null && minecraft.level == null) {
+			// 创造顺序要绑全物品组件并构建所有标签页，是首次开界面最重的一步；
+			// 主菜单阶段先算好，打开列表时直接读缓存。
+			creativeOrder();
+		}
 	}
 
 	/**

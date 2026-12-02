@@ -59,11 +59,6 @@
             gap: 10px;
         }
 
-        #pt-hint {
-            color: var(--ink-muted);
-            font-size: 15px;
-        }
-
         #pt-loading {
             color: var(--ink-muted);
             font-size: 15px;
@@ -77,14 +72,18 @@
 
         #pt-search {
             flex: 1;
+            height: 42px;
             min-height: 42px;
             font-size: 19px;
+            /* 默认 OreRegular 的拉丁字形明显偏小；输入框改用微软雅黑，和汉字同尺寸。 */
+            font-family: "Microsoft YaHei", OreRegular;
         }
 
         #pt-app .pt-tool {
-            min-height: 40px;
-            padding: 5px 12px 10px;
-            font-size: 13px;
+            height: 42px;
+            min-height: 42px;
+            padding: 0 12px;
+            font-size: 14px;
             background: var(--surface-deep);
             white-space: nowrap;
         }
@@ -107,6 +106,8 @@
             padding: 0 8px;
             border-bottom: 2px solid #262728;
             cursor: pointer;
+            /* 连续点击行时不选中名称文字。 */
+            user-select: none;
         }
 
         .pt-row:hover {
@@ -227,8 +228,10 @@
 
         #pt-manual {
             width: 280px;
+            height: 42px;
             min-height: 42px;
             font-size: 19px;
+            font-family: "Microsoft YaHei", OreRegular;
         }
 
         /* 已选置顶勾选框：跟工具按钮同一行，文字与框垂直居中。 */
@@ -236,17 +239,16 @@
             display: flex;
             align-items: center;
             gap: 6px;
+            height: 42px;
             font-size: 14px;
             color: var(--ink);
             white-space: nowrap;
             cursor: pointer;
         }
 
-        #pt-app .pt-check input {
-            width: 20px;
-            height: 20px;
+        #pt-app .pt-check .checkbox {
+            flex: 0 0 auto;
             margin: 0;
-            accent-color: var(--green);
         }
 
         #pt-spacer {
@@ -258,12 +260,17 @@
             color: var(--ink-muted);
         }
 
-        #pt-cancel {
-            min-width: 90px;
+        /* 取消 / 完成同一套样式与尺寸，底部同一行的控件高度一致。 */
+        #pt-app .panel-footer .button {
+            height: 42px;
+            min-height: 42px;
+            padding: 0 16px;
+            font-size: 15px;
         }
 
+        #pt-cancel,
         #pt-done {
-            min-width: 120px;
+            min-width: 100px;
         }
     </style>
 </head>
@@ -276,13 +283,13 @@
         </div>
         <div class="panel-body">
             <div id="pt-loading"></div>
-            <div id="pt-hint"></div>
             <div class="pt-bar">
                 <input id="pt-search" class="form-input" placeholder="Search">
                 <div id="pt-sort" class="button pt-tool"></div>
+                <div id="pt-order" class="button pt-tool"></div>
                 <div id="pt-view" class="button pt-tool"></div>
                 <div id="pt-select" class="button pt-tool"></div>
-                <label class="pt-check"><input id="pt-pin" type="checkbox"><span id="pt-pin-label"></span></label>
+                <label id="pt-pin-wrap" class="pt-check"><div id="pt-pin" class="checkbox"></div><span id="pt-pin-label"></span></label>
             </div>
             <div id="pt-list"></div>
             <div id="pt-note"></div>
@@ -293,7 +300,7 @@
             <div id="pt-spacer"></div>
             <div id="pt-count"></div>
             <div id="pt-cancel" class="button"></div>
-            <div id="pt-done" class="button button-primary"></div>
+            <div id="pt-done" class="button"></div>
         </div>
     </div>
 </body>

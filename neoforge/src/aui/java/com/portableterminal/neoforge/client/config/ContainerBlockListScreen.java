@@ -44,8 +44,6 @@ public final class ContainerBlockListScreen extends ApricityScreen {
 	private static final String KEY_TITLE = "gui.portableterminal.blocklist.title";
 	private static final String KEY_MODE_BLACKLIST = "config.portableterminal.list_mode.blacklist";
 	private static final String KEY_MODE_WHITELIST = "config.portableterminal.list_mode.whitelist";
-	private static final String KEY_HINT_BLACKLIST = "gui.portableterminal.blocklist.hint.blacklist";
-	private static final String KEY_HINT_WHITELIST = "gui.portableterminal.blocklist.hint.whitelist";
 	private static final String KEY_SEARCH = "gui.portableterminal.blocklist.search";
 	private static final String KEY_SELECTED = "gui.portableterminal.blocklist.selected";
 	private static final String KEY_EMPTY = "gui.portableterminal.blocklist.empty";
@@ -58,6 +56,8 @@ public final class ContainerBlockListScreen extends ApricityScreen {
 	private static final String KEY_PIN_SELECTED = "gui.portableterminal.blocklist.pin_selected";
 	private static final String KEY_SELECT_ALL = "gui.portableterminal.blocklist.select_all";
 	private static final String KEY_SELECT_NONE = "gui.portableterminal.blocklist.select_none";
+	private static final String KEY_SORT_ASC = "gui.portableterminal.sort.asc";
+	private static final String KEY_SORT_DESC = "gui.portableterminal.sort.desc";
 	private static final String KEY_SLOW_HINT = "gui.portableterminal.blocklist.slow_hint";
 	private static final String[] SORT_KEYS = {
 		"gui.portableterminal.blocklist.sort.creative",
@@ -83,16 +83,17 @@ public final class ContainerBlockListScreen extends ApricityScreen {
 	private int sortMode;
 	private int viewMode;
 	private boolean pinSelected;
+	private boolean sortDescending;
 	private Element listEl;
 	private Element countEl;
-	private Element hintEl;
 	private Element noteEl;
 	private Element sortEl;
+	private Element orderEl;
 	private Element viewEl;
 	private Element selectEl;
 	private Input searchEl;
 	private Input manualEl;
-	private Input pinEl;
+	private Element pinEl;
 	private final LinkedHashSet<String> blacklistDraft = new LinkedHashSet<>();
 	private final LinkedHashSet<String> whitelistDraft = new LinkedHashSet<>();
 	private final List<Row> rows = new ArrayList<>();
@@ -141,16 +142,17 @@ public final class ContainerBlockListScreen extends ApricityScreen {
 		}
 		this.listEl = list;
 		this.countEl = document.getElementById("pt-count");
-		this.hintEl = document.getElementById("pt-hint");
 		this.noteEl = document.getElementById("pt-note");
 		this.sortEl = document.getElementById("pt-sort");
+		this.orderEl = document.getElementById("pt-order");
 		this.viewEl = document.getElementById("pt-view");
 		this.selectEl = document.getElementById("pt-select");
 		this.searchEl = document.getElementById("pt-search") instanceof Input input ? input : null;
 		this.manualEl = document.getElementById("pt-manual") instanceof Input input ? input : null;
-		this.pinEl = document.getElementById("pt-pin") instanceof Input input ? input : null;
+		this.pinEl = document.getElementById("pt-pin");
 		this.whitelistTab = specLoaded() && PortableTerminalSpec.LIST_MODE.get() == BlockListMode.WHITELIST;
 		this.sortMode = Math.floorMod(ModConfig.blockListSort, SORT_KEYS.length);
+		this.sortDescending = ModConfig.blockListSortDesc;
 		this.viewMode = Math.floorMod(ModConfig.blockListView, VIEW_KEYS.length);
 		this.pinSelected = ModConfig.blockListPinSelected;
 		loadDrafts();
@@ -172,19 +174,22 @@ public final class ContainerBlockListScreen extends ApricityScreen {
 			this.manualEl.setAttribute("placeholder", tr(KEY_MANUAL));
 		}
 		if (this.pinEl != null) {
-			this.pinEl.setChecked(this.pinSelected);
-			this.pinEl.addEventListener("change", event -> {
-				playClickSound();
-				this.pinSelected = this.pinEl.isChecked();
-				ModConfig.blockListPinSelected = this.pinSelected;
-				ModConfig.saveState();
-				refresh();
-			});
+			this.pinEl.getClassList().toggle("on", this.pinSelected);
+			this.pinEl.addEventListener("click", event -> togglePin());
+			Element pinWrap = document.getElementById("pt-pin-wrap");
+			if (pinWrap != null) {
+				pinWrap.addEventListener("click", event -> {
+					if (event.target != this.pinEl) {
+						togglePin();
+					}
+				});
+			}
 		}
 
 		bindClick(document, "pt-mode-blacklist", () -> switchTab(false));
 		bindClick(document, "pt-mode-whitelist", () -> switchTab(true));
 		bindClick(document, "pt-sort", this::cycleSort);
+		bindClick(document, "pt-order", this::toggleSortOrder);
 		bindClick(document, "pt-view", this::toggleView);
 		bindClick(document, "pt-select", this::toggleSelectAll);
 		bindClick(document, "pt-add", this::addManual);
@@ -240,8 +245,8 @@ public final class ContainerBlockListScreen extends ApricityScreen {
 			return;
 		}
 		updateModeButtons();
-		setText(this.hintEl, tr(this.whitelistTab ? KEY_HINT_WHITELIST : KEY_HINT_BLACKLIST));
 		setText(this.sortEl, tr(SORT_KEYS[this.sortMode]));
+		setText(this.orderEl, tr(this.sortDescending ? KEY_SORT_DESC : KEY_SORT_ASC));
 		setText(this.viewEl, tr(VIEW_KEYS[this.viewMode]));
 		applyViewMode();
 		renderRows();
@@ -350,7 +355,8 @@ public final class ContainerBlockListScreen extends ApricityScreen {
 				return aPinned ? -1 : 1;
 			}
 		}
-		return compare(a, b);
+		int cmp = compare(a, b);
+		return this.sortDescending ? -cmp : cmp;
 	}
 
 	private int compare(Entry a, Entry b) {
@@ -420,6 +426,24 @@ public final class ContainerBlockListScreen extends ApricityScreen {
 	private void cycleSort() {
 		this.sortMode = (this.sortMode + 1) % SORT_KEYS.length;
 		ModConfig.blockListSort = this.sortMode;
+		ModConfig.saveState();
+		refresh();
+	}
+
+	private void toggleSortOrder() {
+		this.sortDescending = !this.sortDescending;
+		ModConfig.blockListSortDesc = this.sortDescending;
+		ModConfig.saveState();
+		refresh();
+	}
+
+	private void togglePin() {
+		playClickSound();
+		this.pinSelected = !this.pinSelected;
+		if (this.pinEl != null) {
+			this.pinEl.getClassList().toggle("on", this.pinSelected);
+		}
+		ModConfig.blockListPinSelected = this.pinSelected;
 		ModConfig.saveState();
 		refresh();
 	}
