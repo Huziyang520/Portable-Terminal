@@ -13,6 +13,8 @@ public final class ConfigSchema {
 	public static final String KEY_SCAN_RADIUS = "scan_radius";
 	public static final String KEY_TERMINAL_ROWS = "terminal_rows";
 	public static final String KEY_BLACKLIST = "blacklist";
+	public static final String KEY_LIST_MODE = "list_mode";
+	public static final String KEY_WHITELIST = "whitelist";
 	public static final String KEY_INSERT_ORDER = "insert_order";
 	public static final String KEY_CRAFTING = "crafting_enabled";
 	public static final String KEY_SHOW_RECIPE_BOOK = "show_recipe_book";

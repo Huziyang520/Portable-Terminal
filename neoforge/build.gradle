@@ -10,6 +10,21 @@ dependencies {
     compileOnly files("../common/libs/${jei_api_jar}")
 }
 
+// ---- 晴雪UI（ApricityUI）联动 ----
+// 只有声明了 apricityui_version 的区间才把 src/aui/java 编进来。
+// 独立源根是关键：没有这个属性的区间，那几个引用 AUI 的类根本不参与编译。
+def apricityuiVersion = findProperty('apricityui_version')
+if (apricityuiVersion != null) {
+    sourceSets.main.java.srcDir 'src/aui/java'
+    repositories {
+        maven { name = 'ApricityUI'; url = 'https://maven.sighs.cc/repository/maven-public/' }
+    }
+    dependencies {
+        // 官方 maven 上的发布件与 CurseForge 上的是同一份构建；只编译期引用，不打包。
+        compileOnly "com.sighs:ApricityUI-neoforge-1.21.1:${apricityuiVersion}"
+    }
+}
+
 neoForge {
     version = neoforge_version
     accessTransformers.from(project(':common').pickResource('META-INF/accesstransformer.cfg').absolutePath)

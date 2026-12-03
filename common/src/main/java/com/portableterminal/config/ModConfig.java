@@ -34,8 +34,19 @@ public final class ModConfig {
 	public static volatile int terminalRows = ConfigSchema.DEFAULT_TERMINAL_ROWS;
 	public static volatile String sortConfig = "";
 	public static volatile String insertOrder = ConfigSchema.DEFAULT_INSERT_ORDER;
+	/** 编辑列表页的排序方式：0 创造模式顺序 / 1 名称 / 2 注册 ID。 */
+	public static volatile int blockListSort = 0;
+	/** 编辑列表页的显示方式：0 列表 / 1 图标网格。 */
+	public static volatile int blockListView = 0;
+	/** 编辑列表页是否把已勾选的条目排到最前面。 */
+	public static volatile boolean blockListPinSelected = false;
+	/** 编辑列表页的排序方向：false 正序 / true 倒序。 */
+	public static volatile boolean blockListSortDesc = false;
 
 	private static final List<String> BLACKLIST = new ArrayList<>();
+	private static final List<String> WHITELIST = new ArrayList<>();
+	/** 白名单模式：只扫描 {@link #WHITELIST} 里的方块。 */
+	public static volatile boolean whitelistMode = false;
 
 	private ModConfig() {
 	}
@@ -44,20 +55,44 @@ public final class ModConfig {
 		return BLACKLIST;
 	}
 
+	public static List<String> whitelist() {
+		return WHITELIST;
+	}
+
+	/**
+	 * 扫描过滤：黑名单模式排除命中的方块，白名单模式只留命中的方块。
+	 *
+	 * <p>白名单为空时一个容器都不扫——「仅扫描白名单内的容器」的严格含义，
+	 * 不做「空名单等于全放行」的兜底，否则玩家切到白名单却什么都没选时会看到全部容器。</p>
+	 */
+	public static boolean isBlockAllowed(String blockId) {
+		if (blockId == null) {
+			return true;
+		}
+		return whitelistMode ? WHITELIST.contains(blockId) : !BLACKLIST.contains(blockId);
+	}
+
 	/** spec 载入/重载后把值刷进快照；缺项落回登记表默认值并夹到范围内。 */
-	public static void applyAll(boolean master, int radius, List<String> blacklist, String order, boolean crafting,
-			boolean recipeBook) {
+	public static void applyAll(boolean master, int radius, List<String> blacklist, boolean whitelistMode,
+			List<String> whitelist, String order, boolean crafting, boolean recipeBook) {
 		masterSwitch = master;
 		craftingEnabled = crafting;
 		showRecipeBook = recipeBook;
 		insertOrder = order != null ? order : ConfigSchema.DEFAULT_INSERT_ORDER;
 		scanRadius = Math.max(ConfigSchema.MIN_SCAN_RADIUS, Math.min(ConfigSchema.MAX_SCAN_RADIUS, radius));
-		BLACKLIST.clear();
-		if (blacklist != null) {
-			for (String id : blacklist) {
-				if (id != null && !id.isBlank()) {
-					BLACKLIST.add(id.trim());
-				}
+		ModConfig.whitelistMode = whitelistMode;
+		fill(BLACKLIST, blacklist);
+		fill(WHITELIST, whitelist);
+	}
+
+	private static void fill(List<String> target, List<String> source) {
+		target.clear();
+		if (source == null) {
+			return;
+		}
+		for (String id : source) {
+			if (id != null && !id.isBlank()) {
+				target.add(id.trim());
 			}
 		}
 	}
@@ -101,6 +136,18 @@ public final class ModConfig {
 			if (obj.has("clearDestination")) {
 				clearDestination = Math.floorMod(obj.get("clearDestination").getAsInt(), ConfigSchema.CLEAR_DEST_COUNT);
 			}
+			if (obj.has("blockListSort")) {
+				blockListSort = Math.floorMod(obj.get("blockListSort").getAsInt(), 3);
+			}
+			if (obj.has("blockListView")) {
+				blockListView = Math.floorMod(obj.get("blockListView").getAsInt(), 2);
+			}
+			if (obj.has("blockListPinSelected")) {
+				blockListPinSelected = obj.get("blockListPinSelected").getAsBoolean();
+			}
+			if (obj.has("blockListSortDesc")) {
+				blockListSortDesc = obj.get("blockListSortDesc").getAsBoolean();
+			}
 		} catch (Exception e) {
 			PortableTerminalMod.LOGGER.error("Failed to read the terminal state file, keeping defaults.", e);
 		}
@@ -112,6 +159,10 @@ public final class ModConfig {
 		obj.addProperty("terminalRows", terminalRows);
 		obj.addProperty("craftSource", craftSource);
 		obj.addProperty("clearDestination", clearDestination);
+		obj.addProperty("blockListSort", blockListSort);
+		obj.addProperty("blockListView", blockListView);
+		obj.addProperty("blockListPinSelected", blockListPinSelected);
+		obj.addProperty("blockListSortDesc", blockListSortDesc);
 		try {
 			Files.writeString(statePath(), GSON.toJson(obj));
 		} catch (IOException e) {

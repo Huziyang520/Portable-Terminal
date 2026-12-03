@@ -33,7 +33,8 @@ public class PortableTerminalNeoForge {
 		// 设置项交给 NeoForge 自己的配置系统：模组列表的「配置」按钮与界面都由它提供。
 		container.registerConfig(ModConfig.Type.CLIENT, PortableTerminalSpec.SPEC, "portableterminal-client.toml");
 		// 模组列表的「配置」按钮只在容器登记了工厂时才点亮（21.1 起不再自动接手）。
-		if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
+		if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()
+			&& !tryRegisterBlockListConfigScreen(container)) {
 			container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
 		}
 		modBus.addListener((ModConfigEvent.Loading event) -> PortableTerminalSpec.applyAll());
@@ -70,5 +71,24 @@ public class PortableTerminalNeoForge {
 			helper.register(ModMenuTypes.ID, type);
 			ModMenuTypes.bind(type);
 		});
+	}
+
+	/**
+	 * 装上带晴雪UI联动的配置屏（多一行「容器方块」入口）。
+	 *
+	 * <p>那几个类只存在于部分区间的构建里，共享代码不能直接引用，否则没带它们的区间连编译都过不去；
+	 * 反射拿不到就返回 false，调用方退回原生配置屏。</p>
+	 */
+	private static boolean tryRegisterBlockListConfigScreen(ModContainer container) {
+		try {
+			Class<?> screens = Class.forName("com.portableterminal.neoforge.client.config.BlockListConfigScreens");
+			screens.getMethod("register", ModContainer.class).invoke(null, container);
+			return true;
+		} catch (ClassNotFoundException missing) {
+			return false;
+		} catch (Throwable t) {
+			PortableTerminalMod.LOGGER.warn("Could not install the block list config screen", t);
+			return false;
+		}
 	}
 }
