@@ -763,6 +763,27 @@ public class PortableTerminalScreen extends AbstractContainerScreen<PortableTerm
 		if (recipeBookOpen()) {
 			this.recipeBook.extractGhostRecipe(gfx, false);
 		}
+		drawTerminalCounts(gfx);
+	}
+
+	/**
+	 * 终端槽位的数量单独开一层重绘。
+	 *
+	 * <p>26.x 的 GUI 渲染器把文字与填充分开提交，同一层里耐久/容量条会盖住原版数量；
+	 * 另起一层保证数量压在条上面，其余显示仍走原版。</p>
+	 */
+	private void drawTerminalCounts(GuiGraphicsExtractor gfx) {
+		gfx.nextStratum();
+		for (PortableTerminalMenu.TerminalSlot slot : this.menu.getTerminalSlots()) {
+			ItemStack stack = slot.getItem();
+			if (stack.isEmpty() || stack.getCount() == 1) {
+				continue;
+			}
+			String text = String.valueOf(stack.getCount());
+			int x = slot.x + 19 - 2 - this.font.width(text);
+			int y = slot.y + 6 + 3;
+			gfx.text(this.font, text, x, y, 0xFFFFFFFF, false);
+		}
 	}
 
 	@Override
