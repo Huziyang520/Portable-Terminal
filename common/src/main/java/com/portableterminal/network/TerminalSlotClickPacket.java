@@ -7,36 +7,42 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.core.registries.BuiltInRegistries;
 
 import com.portableterminal.PortableTerminalMod;
 import com.portableterminal.menu.PortableTerminalMenu;
 
-public record TerminalSlotClickPacket(ResourceLocation itemId, int button, boolean shift) implements TerminalPayload {
+/**
+ * 终端物品格的一次点击。
+ *
+ * <p>带的是**整份模板栈**而不只是物品 id：同一 id 但 NBT 不同的物品（附魔书、带损伤的工具、
+ * 自定义名的物品）在聚合列表里是分开的几行，只按 id 找会落到第一行上，点哪本都拿到同一本。</p>
+ *
+ * <p>空栈表示「把光标上的物品存入容器」，见 {@link #deposit()}。</p>
+ */
+public record TerminalSlotClickPacket(ItemStack template, int button, boolean shift) implements TerminalPayload {
 
 	public static final ResourceLocation ID = ResourceLocation.tryBuild(PortableTerminalMod.MOD_ID, "terminal_slot_click");
-	private static final ResourceLocation DEPOSIT_MARKER = ResourceLocation.tryBuild("portableterminal", "deposit");
 
-public ResourceLocation id() {
+	public ResourceLocation id() {
 		return ID;
 	}
 
-public void write(FriendlyByteBuf buf) {
-		buf.writeResourceLocation(itemId);
+	public void write(FriendlyByteBuf buf) {
+		buf.writeItem(template);
 		buf.writeByte(button);
 		buf.writeBoolean(shift);
 	}
 
 	public static TerminalSlotClickPacket read(FriendlyByteBuf buf) {
-		return new TerminalSlotClickPacket(buf.readResourceLocation(), buf.readByte(), buf.readBoolean());
+		return new TerminalSlotClickPacket(buf.readItem(), buf.readByte(), buf.readBoolean());
 	}
 
 	public static TerminalSlotClickPacket deposit() {
-		return new TerminalSlotClickPacket(DEPOSIT_MARKER, 0, false);
+		return new TerminalSlotClickPacket(ItemStack.EMPTY, 0, false);
 	}
 
 	public boolean isDeposit() {
-		return DEPOSIT_MARKER.equals(this.itemId);
+		return this.template.isEmpty();
 	}
 
 	/** Server side handling; invoked by the loader's packet bootstrap. */
@@ -55,10 +61,10 @@ public void write(FriendlyByteBuf buf) {
 			return;
 		}
 
+		// 按 NBT 精确匹配；匹配不到就什么也不做，绝不退回「同 id 的第一个」。
 		ItemStack template = null;
 		for (ItemStack stack : psm.getAggregatedItems()) {
-			ResourceLocation stackId = BuiltInRegistries.ITEM.getKey(stack.getItem());
-			if (stackId != null && stackId.equals(packet.itemId())) {
+			if (ItemStack.isSameItemSameTags(stack, packet.template())) {
 				template = stack;
 				break;
 			}

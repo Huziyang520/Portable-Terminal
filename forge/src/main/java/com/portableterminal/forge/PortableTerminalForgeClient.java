@@ -34,10 +34,15 @@ public class PortableTerminalForgeClient {
 			MenuScreens.register(ModMenuTypes.get(), PortableTerminalScreen::new);
 
 			// 配置界面由前置 Neo Configuration Screen Port 提供，这一行同时点亮模组列表的「配置」按钮。
-			ConfigScreenRegistration.register(PortableTerminalMod.MOD_ID);
+			// 带晴雪UI联动的构建里换成带「编辑列表」入口的分区屏，没有那段代码时退回原生配置屏。
+			if (!registerBlockListScreen(PortableTerminalMod.MOD_ID)) {
+				ConfigScreenRegistration.register(PortableTerminalMod.MOD_ID);
+			}
 			// Forge 的 spec 没有「新元素工厂」，列表页的新增按钮由 NCP 这个注册点提供。
 			ListElements.register(PortableTerminalMod.MOD_ID,
 				ConfigSchema.SECTION_GENERAL + "." + ConfigSchema.KEY_BLACKLIST, () -> "");
+			ListElements.register(PortableTerminalMod.MOD_ID,
+				ConfigSchema.SECTION_GENERAL + "." + ConfigSchema.KEY_WHITELIST, () -> "");
 		});
 	}
 
@@ -45,6 +50,21 @@ public class PortableTerminalForgeClient {
 	public static void onRegisterKeyMappings(RegisterKeyMappingsEvent event) {
 		// 本档没有 KeyMapping.Category 对象，分类就是一个翻译键字符串。
 		event.register(KeyBindHandler.createMapping(KeyBindHandler.CATEGORY_KEY));
+	}
+
+	/**
+	 * 「编辑列表」入口所在的类只在声明了 apricityui_version 的构建里编入，其它构建自己就缺这个文件，
+	 * 直接引用会连编都过不去，所以按类名反射探测；缺类或调用失败都退回原生配置屏。
+	 */
+	private static boolean registerBlockListScreen(String modId) {
+		try {
+			Class<?> screens = Class.forName("com.portableterminal.forge.client.config.BlockListConfigScreens");
+			screens.getMethod("register", String.class).invoke(null, modId);
+			return true;
+		} catch (Throwable t) {
+			PortableTerminalMod.LOGGER.debug("Block list editor is not compiled in, using the vanilla config screen.", t);
+			return false;
+		}
 	}
 
 	@Mod.EventBusSubscriber(modid = PortableTerminalMod.MOD_ID, value = Dist.CLIENT)

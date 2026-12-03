@@ -821,8 +821,9 @@ public class PortableTerminalScreen extends AbstractContainerScreen<PortableTerm
 			return;
 		}
 
-		ResourceLocation itemId = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(shown.getItem());
-		ClientSender.sendToServer(new TerminalSlotClickPacket(itemId, wireButton(button), hasShift));
+		ItemStack template = shown.copy();
+		template.setCount(1);
+		ClientSender.sendToServer(new TerminalSlotClickPacket(template, wireButton(button), hasShift));
 	}
 
 	/**
