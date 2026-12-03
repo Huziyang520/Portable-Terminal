@@ -23,6 +23,23 @@ dependencies {
     compileOnly files("../common/libs/${jei_api_jar}")
 }
 
+// ---- 晴雪UI（ApricityUI）联动 ----
+// 只有声明了 apricityui_fabric_version 的区间才把 src/aui/java 编进来。
+// 独立源根是关键：没声明的区间没有编辑页实现，配置界面只剩「编辑列表」入口的缺前置提示。
+def apricityuiFabricVersion = findProperty('apricityui_fabric_version')
+if (apricityuiFabricVersion != null) {
+    sourceSets.main.java.srcDir 'src/aui/java'
+    repositories {
+        maven { name = 'ApricityUI'; url = 'https://maven.sighs.cc/repository/maven-public/' }
+    }
+    dependencies {
+        // 官方 maven 上的发布件与 CurseForge 上的是同一份构建；只编译期引用，不打包。
+        // 26.2 区间没有 26.2 构件，由区间声明 apricityui_fabric_artifact 指向 26.1 构件。
+        def apricityuiFabricArtifact = findProperty('apricityui_fabric_artifact') ?: "ApricityUI-fabric-${minecraft_version}"
+        compileOnly "com.sighs:${apricityuiFabricArtifact}:${apricityuiFabricVersion}"
+    }
+}
+
 // CurseForge 发布：gradlew -p targets/<区间> :fabric:curseforge
 tasks.register('curseforge', net.darkhax.curseforgegradle.TaskPublishCurseForge) {
     apiToken = project.findProperty('curseforge_api_key')

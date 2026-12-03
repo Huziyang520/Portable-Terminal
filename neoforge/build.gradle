@@ -27,7 +27,9 @@ if (apricityuiVersion != null) {
     }
     dependencies {
         // 官方 maven 上的发布件与 CurseForge 上的是同一份构建；只编译期引用，不打包。
-        compileOnly "com.sighs:ApricityUI-neoforge-${minecraft_version}:${apricityuiVersion}"
+        // 26.2 区间没有 26.2 构件，由区间声明 apricityui_artifact 指向 26.1 构件。
+        def apricityuiArtifact = findProperty('apricityui_artifact') ?: "ApricityUI-neoforge-${minecraft_version}"
+        compileOnly "com.sighs:${apricityuiArtifact}:${apricityuiVersion}"
     }
 }
 

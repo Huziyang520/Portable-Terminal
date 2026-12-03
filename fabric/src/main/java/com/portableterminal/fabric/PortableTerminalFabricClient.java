@@ -32,5 +32,7 @@ public class PortableTerminalFabricClient implements ClientModInitializer {
 		KeyMappingHelper.registerKeyMapping(KeyBindHandler.createMapping(category));
 
 		ClientTickEvents.END_CLIENT_TICK.register(PortableTerminalClient::tick);
+
+		com.portableterminal.fabric.client.config.BlockListConfigScreens.warmUpOnFirstTick();
 	}
 }

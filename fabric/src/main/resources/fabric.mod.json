@@ -37,6 +37,9 @@
     "java": ">=${java_version}",
     "forgeconfigapiport": "*"
   },
+  "suggests": {
+    "apricityui": "*"
+  },
   "custom": {
     "modmenu": {
       "links": {
