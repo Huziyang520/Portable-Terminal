@@ -784,6 +784,26 @@ public class PortableTerminalScreen extends AbstractContainerScreen<PortableTerm
 	protected void renderLabels(GuiGraphics gfx, int mouseX, int mouseY) {
 		gfx.drawString(this.font, this.title, this.titleLabelX, this.titleLabelY, COL_TEXT, false);
 		gfx.drawString(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, COL_TEXT, false);
+		drawTerminalCounts(gfx);
+	}
+
+	/** 终端槽位数量压到耐久/容量条之上（原版同层会被条盖住）。 */
+	private void drawTerminalCounts(GuiGraphics gfx) {
+		gfx.flush();
+		var pose = gfx.pose();
+		pose.pushPose();
+		pose.translate(0.0F, 0.0F, 300.0F);
+		for (PortableTerminalMenu.TerminalSlot slot : this.menu.getTerminalSlots()) {
+			ItemStack stack = slot.getItem();
+			if (stack.isEmpty() || stack.getCount() == 1) {
+				continue;
+			}
+			String text = String.valueOf(stack.getCount());
+			int x = slot.x + 19 - 2 - this.font.width(text);
+			int y = slot.y + 6 + 3;
+			gfx.drawString(this.font, text, x, y, 0xFFFFFFFF, false);
+		}
+		pose.popPose();
 	}
 
 	// ==================== 鼠标交互 ====================
