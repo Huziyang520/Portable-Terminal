@@ -40,7 +40,7 @@ public class PortableTerminalNeoForgeClient {
 			if (self == null) {
 				return false;
 			}
-			Minecraft.getInstance().setScreen(new ConfigurationScreen(self, screen));
+			Minecraft.getInstance().setScreen(createConfigScreen(self, screen));
 			return true;
 		});
 
@@ -70,4 +70,22 @@ public class PortableTerminalNeoForgeClient {
 		PortableTerminalClient.tick(Minecraft.getInstance());
 	}
 
+	/**
+	 * 终端里的「配置」按钮：与模组列表同一个带「编辑列表」入口的工厂。
+	 *
+	 * <p>编辑器接线类只在带晴雪UI 的构建里编入，共享代码不能直接引用，反射失败就退回原生配置屏。</p>
+	 */
+	private static Screen createConfigScreen(ModContainer container, Screen parent) {
+		try {
+			Class<?> screens = Class.forName("com.portableterminal.neoforge.client.config.BlockListConfigScreens");
+			return (Screen) screens
+				.getMethod("createConfigScreen", ModContainer.class, Screen.class)
+				.invoke(null, container, parent);
+		} catch (ClassNotFoundException missing) {
+			return new ConfigurationScreen(container, parent);
+		} catch (Throwable t) {
+			PortableTerminalMod.LOGGER.warn("Could not open the block list config screen", t);
+			return new ConfigurationScreen(container, parent);
+		}
+	}
 }

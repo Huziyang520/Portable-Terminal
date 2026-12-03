@@ -48,12 +48,19 @@ public final class BlockListSectionScreen extends ConfigurationSectionScreen {
 			Minecraft.getInstance().setScreen(screen);
 			return;
 		}
+		Screen section = this;
+		// 说明框允许 ESC：原生 AlertScreen 的 onClose 会掉到「没有界面」，
+		// 这里重写 onClose 让 ESC 和「确定」一样回到分区屏。
 		Minecraft.getInstance().setScreen(new AlertScreen(
-			() -> Minecraft.getInstance().setScreen(this),
+			() -> Minecraft.getInstance().setScreen(section),
 			Component.translatable(KEY_MISSING_TITLE),
 			Component.translatable(KEY_MISSING_BODY),
 			CommonComponents.GUI_OK,
-			// 只有按钮能关：ESC 走 Screen.onClose 会直接掉到「没有界面」，回调根本不会被调用。
-			false));
+			true) {
+			@Override
+			public void onClose() {
+				Minecraft.getInstance().setScreen(section);
+			}
+		});
 	}
 }
