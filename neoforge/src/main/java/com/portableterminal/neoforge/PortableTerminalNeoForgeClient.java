@@ -30,11 +30,13 @@ public class PortableTerminalNeoForgeClient {
 
 		ClientSender.install(ClientPacketDistributor::sendToServer);
 
-		// 界面里的「配置」按钮：复用 NeoForge 给模组列表提供的配置屏工厂。
-		NeoForgePlatformHelper.setConfigScreenFactory(parent -> container
-			.getCustomExtension(net.neoforged.neoforge.client.gui.IConfigScreenFactory.class)
-			.map(factory -> factory.createScreen(container, (net.minecraft.client.gui.screens.Screen) parent))
-			.orElse(null));
+		// 界面里的「配置」按钮：与模组列表走同一个带「编辑列表」入口的工厂，否则从终端进去看不到编辑列表。
+		NeoForgePlatformHelper.setConfigScreenFactory(parent -> {
+			if (!(parent instanceof net.minecraft.client.gui.screens.Screen screen)) {
+				return null;
+			}
+			return createConfigScreen(container, screen);
+		});
 
 		modBus.addListener(this::registerPayloads);
 		modBus.addListener(this::registerKeyMappings);
@@ -69,5 +71,26 @@ public class PortableTerminalNeoForgeClient {
 
 	private void onClientTick(ClientTickEvent.Post event) {
 		PortableTerminalClient.tick(Minecraft.getInstance());
+	}
+
+	/**
+	 * 终端里的「配置」按钮：与模组列表同一个带「编辑列表」入口的工厂。
+	 *
+	 * <p>编辑器接线类只在带晴雪UI 的构建里编入，共享代码不能直接引用，反射失败就退回原生配置屏。</p>
+	 */
+	private static net.minecraft.client.gui.screens.Screen createConfigScreen(
+			net.neoforged.fml.ModContainer container, net.minecraft.client.gui.screens.Screen parent) {
+		try {
+			Class<?> screens = Class.forName("com.portableterminal.neoforge.client.config.BlockListConfigScreens");
+			return (net.minecraft.client.gui.screens.Screen) screens
+				.getMethod("createConfigScreen", net.neoforged.fml.ModContainer.class,
+					net.minecraft.client.gui.screens.Screen.class)
+				.invoke(null, container, parent);
+		} catch (ClassNotFoundException missing) {
+			return new net.neoforged.neoforge.client.gui.ConfigurationScreen(container, parent);
+		} catch (Throwable t) {
+			PortableTerminalMod.LOGGER.warn("Could not open the block list config screen", t);
+			return new net.neoforged.neoforge.client.gui.ConfigurationScreen(container, parent);
+		}
 	}
 }

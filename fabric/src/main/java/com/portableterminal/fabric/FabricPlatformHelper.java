@@ -2,6 +2,7 @@ package com.portableterminal.fabric;
 
 import java.nio.file.Path;
 
+import com.portableterminal.fabric.client.config.BlockListConfigScreens;
 import com.portableterminal.inventory.ItemAccess;
 import com.portableterminal.platform.IPlatformHelper;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -56,9 +57,9 @@ public class FabricPlatformHelper implements IPlatformHelper {
 		if (!(parent instanceof Screen screen)) {
 			return false;
 		}
-		// 界面由 Forge Config API Port 提供（必选前置），与模组列表里的「配置」按钮同一套。
-		Minecraft.getInstance().setScreenAndShow(
-			new ConfigurationScreen(com.portableterminal.PortableTerminalMod.MOD_ID, screen));
+		// 界面由 Forge Config API Port 提供（必选前置），与模组列表里的「配置」按钮同一套；
+		// 必须走带 section 工厂的入口，否则从终端进去看不到「编辑列表」。
+		Minecraft.getInstance().setScreenAndShow(BlockListConfigScreens.createConfigScreen(screen));
 		return true;
 	}
 
