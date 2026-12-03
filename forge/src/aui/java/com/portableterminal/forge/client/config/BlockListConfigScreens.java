@@ -27,10 +27,18 @@ public final class BlockListConfigScreens {
 	}
 
 	public static void register(String modId) {
-		ConfigScreenRegistration.register(modId, (mod, parent) ->
-			new ConfigurationScreen(modId, parent, (screen, type, modConfig, title) ->
-				new BlockListSectionScreen(screen, type, modConfig, title)));
+		ConfigScreenRegistration.register(modId, (mod, parent) -> createConfigScreen(modId, parent));
 		warmUpOnFirstTick();
+	}
+
+	/**
+	 * 造一个带「编辑列表」入口的配置屏。
+	 *
+	 * <p>模组列表和终端里的「配置」按钮必须走同一个工厂，否则从终端进去看不到编辑列表。</p>
+	 */
+	public static Screen createConfigScreen(String modId, Screen parent) {
+		return new ConfigurationScreen(modId, parent, (screen, type, modConfig, title) ->
+			new BlockListSectionScreen(screen, type, modConfig, title));
 	}
 
 	/** 候选方块要遍历注册表并逐个建方块实体，放在第一次客户端 tick 里跑，别让第一次开界面卡一下。 */
