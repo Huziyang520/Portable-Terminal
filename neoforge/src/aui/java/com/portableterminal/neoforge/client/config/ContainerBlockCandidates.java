@@ -9,27 +9,25 @@ import java.util.Set;
 
 import com.portableterminal.PortableTerminalMod;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.world.Container;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
-import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.items.IItemHandler;
 
 /**
  * 「可能是容器」的方块清单，供配置界面勾选。
  *
- * <p>判定方式是给每个带方块实体的方块建一个实例，看它是不是 {@link Container} 或
- * {@link IItemHandler}：只按「有方块实体」筛会把告示牌、床、旗帜、头颅这些全算进来，而它们跟终端
- * 毫无关系。构造方块实体只是普通构造调用，任何实现抛异常就当作「不是容器」，不影响界面。</p>
+ * <p>只按方块实体类型从注册表静态筛选，<b>不构造任何方块实体实例</b>：构造外来方块实体会触发对方的
+ * 静态初始化，在世界/组件尚未绑定时可能失败并污染类，之后游戏再用到就崩。判定为「有方块实体、且
+ * 类型不在原版非容器黑名单里」，mod 侧可能混入少量非容器候选，仅影响勾选列表，不影响终端判定。</p>
  *
- * <p>结果只算一次并缓存：遍历注册表加数百次构造，每次开界面重算没有必要。</p>
+ * <p>结果只算一次并缓存。</p>
  */
 final class ContainerBlockCandidates {
 
@@ -103,18 +101,33 @@ final class ContainerBlockCandidates {
 		return merged;
 	}
 
+	/** 原版里带方块实体、但并不装物品的方块实体类型，按注册名排除，避免列表里全是告示牌/床/旗帜。 */
+	private static final Set<String> NON_CONTAINER_TYPES = Set.of(
+		"minecraft:sign", "minecraft:hanging_sign", "minecraft:banner", "minecraft:bed",
+		"minecraft:skull", "minecraft:piston", "minecraft:enchanting_table", "minecraft:end_portal",
+		"minecraft:end_gateway", "minecraft:beacon", "minecraft:mob_spawner", "minecraft:sculk_sensor",
+		"minecraft:calibrated_sculk_sensor", "minecraft:sculk_catalyst", "minecraft:sculk_shrieker",
+		"minecraft:beehive", "minecraft:brushable_block", "minecraft:structure_block", "minecraft:jigsaw",
+		"minecraft:command_block", "minecraft:comparator", "minecraft:daylight_detector", "minecraft:bell",
+		"minecraft:trial_spawner", "minecraft:vault", "minecraft:conduit", "minecraft:campfire");
+
 	private static synchronized void build() {
 		if (blocks != null) {
 			return;
 		}
 		List<Block> found = new ArrayList<>();
 		for (Block block : BuiltInRegistries.BLOCK) {
-			if (!(block instanceof EntityBlock entityBlock)) {
+			if (!(block instanceof EntityBlock)) {
 				continue;
 			}
-			if (holdsItems(block, entityBlock)) {
-				found.add(block);
+			BlockEntityType<?> type = findEntityType(block.defaultBlockState());
+			if (type != null) {
+				ResourceLocation key = BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(type);
+				if (key != null && NON_CONTAINER_TYPES.contains(key.toString())) {
+					continue;
+				}
 			}
+			found.add(block);
 		}
 		found.sort((a, b) -> a.getName().getString().compareToIgnoreCase(b.getName().getString()));
 
@@ -126,14 +139,13 @@ final class ContainerBlockCandidates {
 		blocks = List.copyOf(found);
 	}
 
-	private static boolean holdsItems(Block block, EntityBlock entityBlock) {
-		BlockState state = block.defaultBlockState();
-		try {
-			BlockEntity entity = entityBlock.newBlockEntity(BlockPos.ZERO, state);
-			return entity instanceof Container || entity instanceof IItemHandler;
-		} catch (Throwable t) {
-			PortableTerminalMod.LOGGER.debug("Skipped block {} while collecting containers", block, t);
-			return false;
+	/** 反查方块状态对应的方块实体类型；只查注册表，不构造实例。 */
+	private static BlockEntityType<?> findEntityType(BlockState state) {
+		for (BlockEntityType<?> type : BuiltInRegistries.BLOCK_ENTITY_TYPE) {
+			if (type.isValid(state)) {
+				return type;
+			}
 		}
+		return null;
 	}
 }
