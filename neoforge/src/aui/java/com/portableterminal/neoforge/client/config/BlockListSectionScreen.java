@@ -3,6 +3,7 @@ package com.portableterminal.neoforge.client.config;
 import java.util.Collection;
 import java.util.List;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.AlertScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -42,23 +43,24 @@ public final class BlockListSectionScreen extends ConfigurationSectionScreen {
 		if (this.minecraft == null) {
 			return;
 		}
+		Minecraft minecraft = Minecraft.getInstance();
 		Screen screen = BlockListConfigScreens.createBlockList(this);
 		if (screen != null) {
-			this.minecraft.gui.setScreen(screen);
+			minecraft.setScreenAndShow(screen);
 			return;
 		}
 		Screen section = this;
 		// 说明框允许 ESC：原生 AlertScreen 的 onClose 会掉到「没有界面」，
 		// 这里重写 onClose 让 ESC 和「确定」一样回到分区屏。
-		this.minecraft.gui.setScreen(new AlertScreen(
-			() -> BlockListSectionScreen.this.minecraft.gui.setScreen(section),
+		minecraft.setScreenAndShow(new AlertScreen(
+			() -> minecraft.setScreenAndShow(section),
 			Component.translatable(KEY_MISSING_TITLE),
 			Component.translatable(KEY_MISSING_BODY),
 			CommonComponents.GUI_OK,
 			true) {
 			@Override
 			public void onClose() {
-				BlockListSectionScreen.this.minecraft.gui.setScreen(section);
+				minecraft.setScreenAndShow(section);
 			}
 		});
 	}

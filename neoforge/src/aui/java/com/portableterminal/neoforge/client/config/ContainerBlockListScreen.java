@@ -233,8 +233,9 @@ public final class ContainerBlockListScreen extends ApricityScreen {
 	public void onClose() {
 		Screen target = this.parent;
 		super.onClose();
-		if (this.minecraft != null) {
-			this.minecraft.gui.setScreen(target);
+		Minecraft minecraft = Minecraft.getInstance();
+		if (minecraft != null) {
+			minecraft.setScreenAndShow(target);
 		}
 	}
 
