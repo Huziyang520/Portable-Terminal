@@ -762,13 +762,14 @@ public class PortableTerminalScreen extends AbstractContainerScreen<PortableTerm
 		pose.translate(0.0F, 0.0F, 300.0F);
 		for (PortableTerminalMenu.TerminalSlot slot : this.menu.getTerminalSlots()) {
 			ItemStack stack = slot.getItem();
-			if (stack.isEmpty() || stack.getCount() == 1) {
+			// 只有带耐久/容量条的物品数量才会被条盖住；无条物品原版已画对，重绘反而会和原版叠加出重影。
+			if (stack.isEmpty() || stack.getCount() == 1 || !stack.isBarVisible()) {
 				continue;
 			}
 			String text = String.valueOf(stack.getCount());
 			int x = slot.x + 19 - 2 - this.font.width(text);
 			int y = slot.y + 6 + 3;
-			gfx.drawString(this.font, text, x, y, 0xFFFFFFFF, false);
+			gfx.drawString(this.font, text, x, y, 0xFFFFFFFF, true);
 		}
 		pose.popPose();
 	}
